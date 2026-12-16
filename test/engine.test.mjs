@@ -1,15 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { simulateMatch, mulberry32 } from './sim-bot.mjs';
 const require = createRequire(import.meta.url);
 const DATA = require('../src/data.js');
 const E = require('../src/engine.js');
 const P = E._physics;
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 function inRange(v, a, b) { assert.ok(v >= a && v <= b, `${v} not in [${a}, ${b}]`); }
 
-test('WTT 2026 第51周数据：男女各10人、排名连续、王楚钦是唯一UR', () => {
+test('WTT 2026 第51周数据：男女各10人、排名连续；唯一隐藏 UR 为 power 12', () => {
   assert.equal(DATA.PLAYERS.length, 20);
   for (const g of ['M', 'F']) {
     const list = DATA.PLAYERS.filter(p => p.gender === g);
@@ -17,8 +21,12 @@ test('WTT 2026 第51周数据：男女各10人、排名连续、王楚钦是唯�
     assert.deepEqual(list.map(p => p.rank).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     assert.equal(new Set(list.map(p => p.id)).size, 10);
   }
-  const ur = DATA.PLAYERS.filter(p => p.rarity === 'UR');
+  const ur = DATA.PLAYERS.filter(p => p.fx.tier === 'UR');
   assert.deepEqual(ur.map(p => p.id), ['wangcq']);
+  assert.equal(DATA.BY_ID.wangcq.fx.special, true);
+  assert.equal(DATA.BY_ID.wangcq.fx.power, 12);
+  assert.equal(DATA.BY_ID.wangcq.fx.title, '龙焰焚天');
+  assert.equal(DATA.BY_ID.wangcq.rarity, undefined);
   assert.equal(DATA.BY_ID.wangcq.name, '王楚钦');
   assert.equal(DATA.BY_ID.wangcq.rank, 2);
   assert.equal(DATA.BY_ID.wangcq.points, 6738);
@@ -30,6 +38,49 @@ test('WTT 2026 第51周数据：男女各10人、排名连续、王楚钦是唯�
     ['松岛辉空', '王楚钦', '费利克斯·勒布伦', '张本智和', '雨果·卡尔德拉诺', '林昀儒', '特鲁斯·莫雷加德', '张禹珍', '户上隼辅', '艾利克斯·勒布伦']);
   assert.deepEqual(DATA.PLAYERS.filter(p => p.gender === 'F').sort((a, b) => a.rank - b.rank).map(p => p.name),
     ['孙颖莎', '王曼昱', '张本美和', '王艺迪', '蒯曼', '早田希娜', '陈幸同', '陈熠', '佐藤瞳', '大藤沙月']);
+  assert.equal(DATA.BY_ID.otomo.en, 'Satsuki Odo');
+});
+
+test('20 位选手各有独立的抽卡登场特效，华丽度随排名递减（隐藏彩蛋除外）', () => {
+  const players = DATA.PLAYERS;
+  assert.equal(new Set(players.map(p => p.fx.title)).size, 20, '每个登场标题必须不同');
+  assert.equal(new Set(players.map(p => p.fx.sigil)).size, 20, '每个印记必须不同');
+  assert.equal(new Set(players.map(p => p.fx.shape)).size, 20, '每个粒子形状必须不同');
+  assert.equal(new Set(players.map(p => p.fx.notes.join(','))).size, 20, '每个音效动机必须不同');
+  assert.equal(new Set(players.map(p => p.fx.colors.join(','))).size, 20, '每个主题配色必须不同');
+  for (const p of players) {
+    const fx = p.fx;
+    assert.ok(fx.notes.length >= 4 && fx.notes.length <= 8);
+    assert.ok(fx.colors.length === 3 && fx.colors.every(c => /^#[0-9a-f]{6}$/i.test(c)));
+    if (p.id === 'wangcq') {
+      assert.equal(fx.power, 12);
+      assert.equal(fx.tier, 'UR');
+      assert.ok(fx.rays && fx.seconds > 4000, '隐藏彩蛋必须是最高规格的 UR 级特效');
+    } else {
+      assert.equal(fx.power, 11 - p.rank, '其余选手的华丽度必须按单打世界排名递减');
+      assert.ok(fx.seconds < 3600);
+      assert.ok(!fx.special);
+    }
+  }
+  // 排名 1 的两位选手拥有 non-UR 中最高档，排名 10 的两位最低档
+  assert.equal(DATA.BY_ID.sora.fx.tier, 'SSR+');
+  assert.equal(DATA.BY_ID.sys.fx.tier, 'SSR+');
+  assert.equal(DATA.BY_ID.alexis.fx.tier, 'SR');
+  assert.equal(DATA.BY_ID.otomo.fx.tier, 'SR');
+  assert.ok(DATA.BY_ID.sora.fx.seconds > DATA.BY_ID.alexis.fx.seconds);
+  assert.equal(DATA.PLAYERS.filter(p => p.fx.tier === 'UR').length, 1);
+});
+
+test('20 张真人头像素材存在，并已内联进单文件 index.html', () => {
+  const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+  assert.match(html, /window\.TTPhotos\s*=\s*\{/);
+  for (const p of DATA.PLAYERS) {
+    const file = join(ROOT, 'assets', 'players', p.id + '.webp');
+    assert.ok(existsSync(file), `缺少头像素材 ${p.id}.webp`);
+    assert.ok(statSync(file).size > 5000, `${p.id}.webp 过小，疑似占位图`);
+    assert.ok(html.includes('"' + p.id + '":"data:image/webp;base64,'), `index.html 未内联 ${p.id} 的真人头像`);
+  }
+  assert.ok(html.length > 800000, '内联 20 张真人头像后 index.html 应超过 800KB');
 });
 
 test('标准器材比例：球台 2.74×1.525m、网高 15.25cm、球径 40mm', () => {

@@ -727,7 +727,7 @@
     ctx.strokeStyle = 'rgba(73,220,255,0.25)'; ctx.beginPath(); ctx.arc(W * 0.78, H * 0.22, W * 0.34, Math.PI * 1.14, Math.PI * 1.78); ctx.stroke();
     ctx.restore();
 
-    // 远处球员剪影（UR 王楚钦）
+    // 远处球员剪影（首页装饰用）
     const opp = opponent || (root.TTData && root.TTData.BY_ID.wangcq) || { kit: '#d92836', kit2: '#ffd35c', number: '02', country: 'CHN', gender: 'M', mark: '钦' };
     const swing = Math.pow(Math.max(0, Math.sin(t * 2.2)), 8) * 0.85;
     drawCharacter(ctx, P, {

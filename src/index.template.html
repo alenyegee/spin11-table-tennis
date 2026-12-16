@@ -9,7 +9,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>旋球十一 SPIN 11｜抽卡挑战 WTT 世界前十</title>
-  <meta name="description" content="抽一位 WTT 世界前十，用上旋、下旋、侧旋拿下 11 分！20 位顶尖对手，唯一 UR 王楚钦，微信打开即玩。">
+  <meta name="description" content="抽一位 WTT 世界前十，用上旋、下旋、侧旋拿下 11 分！20 位真人球星、专属抽卡登场特效，微信打开即玩。">
   <meta property="og:title" content="旋球十一 SPIN 11｜用旋转拿下第 11 分">
   <meta property="og:description" content="开局抽卡，挑战 WTT 男女单打世界前十。标准球台 · 真实旋转 · 11 分制对战。">
   <meta property="og:type" content="website">
@@ -64,10 +64,10 @@
         <div class="hero-stage" id="heroStage">
           <canvas id="heroCanvas" aria-label="标准乒乓球台动态插画"></canvas>
           <div class="hero-spec" aria-label="标准球台：长 2.74 米，宽 1.525 米，网高 15.25 厘米"><span>标准球台 <b>2.74 × 1.525 m</b></span><i></i><span>网高 <b>15.25 cm</b></span></div>
-          <button class="ur-teaser" id="btnUrTeaser" type="button" aria-label="查看唯一 UR 王楚钦">
-            <span class="ur-teaser-tag">UR</span>
-            <span class="ur-teaser-copy"><small>全图鉴唯一 UR</small><strong>王楚钦 · 点击迎战</strong></span>
-            <span class="ur-teaser-arrow">→</span>
+          <button class="mystery-chip" id="btnMystery" type="button" aria-label="隐藏彩蛋，抽卡揭晓">
+            <span class="mystery-chip-tag">?</span>
+            <span class="mystery-chip-copy"><small>隐藏彩蛋</small><strong>会是谁？翻牌才知道</strong></span>
+            <span class="mystery-chip-arrow">→</span>
           </button>
           <div class="hero-stats">
             <div><b>20</b><small>位世界前十</small></div>
@@ -122,7 +122,7 @@
       <div class="draw-copy">
         <div class="eyebrow">DRAW YOUR OPPONENT</div>
         <h2>三张卡，<br>抽一位对手<span class="accent">.</span></h2>
-        <p>牌堆里是 WTT 男女单打世界前十。翻牌即战，唯一 <b>UR 王楚钦</b> 等你抽中。</p>
+        <p>牌堆里是 WTT 男女单打世界前十，20 位真人对手随机入池。<b>每个人抽中都有专属登场特效</b>，谁是隐藏彩蛋？</p>
       </div>
 
       <div class="draw-stage">
@@ -149,7 +149,7 @@
         </button>
         <button class="text-btn" id="btnRedraw" type="button" hidden>换一批卡，重新抽 <span>↻</span></button>
       </div>
-      <footer class="screen-foot">每张卡抽中 UR 的概率为 4.5% · 抽中即战</footer>
+      <footer class="screen-foot">20 位世界前十随机入池 · 每一抽都有专属登场演出</footer>
     </section>
 
     <!-- ══════════════ 对战图鉴 ══════════════ -->
@@ -165,7 +165,7 @@
       <div class="roster-head">
         <div class="eyebrow">PICK YOUR RIVAL</div>
         <h2>世界前十，<span class="accent">任你挑。</span></h2>
-        <p>点击卡片查看打法。选中 <b>王楚钦</b>，触发专属 UR 登场特效。</p>
+        <p>点击卡片查看打法与真人头像，也可以直接挑战任意一位。<br>不过，图鉴里可看不到隐藏彩蛋。</p>
       </div>
 
       <div class="roster-tabs">
@@ -173,24 +173,17 @@
           <button type="button" class="active" data-gender="M" role="tab" aria-selected="true">男单 TOP 10</button>
           <button type="button" data-gender="F" role="tab" aria-selected="false">女单 TOP 10</button>
         </div>
-        <button class="ur-shortcut" id="btnRosterUR" type="button"><i></i> UR 王楚钦</button>
       </div>
 
       <div class="roster-scroll" id="rosterScroll">
         <div class="roster-grid" id="rosterGrid"></div>
-        <button class="roster-ur-banner" id="rosterUrBanner" type="button" aria-label="查看唯一 UR 王楚钦并触发登场特效">
-          <span class="rub-holo" aria-hidden="true"></span>
-          <span class="rub-badge">UR</span>
-          <span class="rub-copy"><small>全图鉴唯一 · ULTRA RARE</small><strong>王楚钦 <i>左手强势进攻</i></strong><em>点击触发专属 UR 登场秀</em></span>
-          <span class="rub-arrow">→</span>
-        </button>
         <p class="roster-note">排名与积分：WTT 世界乒联 2026 第 51 周（12 月 14 日更新）。“打法 / 评分”为本作玩法设定。</p>
       </div>
 
       <div class="roster-dock" id="rosterDock">
-        <div class="rd-avatar" id="rdAvatar">松</div>
+        <div class="rd-avatar" id="rdAvatar"></div>
         <div class="rd-copy">
-          <div class="rd-meta"><span id="rdRarity" class="rarity-tag">SSR</span><span id="rdMeta">男单 #1 · JPN · 7680 分</span></div>
+          <div class="rd-meta"><span id="rdRank" class="rank-tag">NO.01</span><span id="rdMeta">男单 #1 · JPN · 7680 分</span></div>
           <strong id="rdName">松岛辉空</strong>
           <p id="rdStyle">左手 · 旋转掌控</p>
         </div>
@@ -267,7 +260,7 @@
       <div class="match-result" id="matchResult" hidden>
         <div class="mr-glow" id="mrGlow"></div>
         <div class="mr-card" role="dialog" aria-modal="true" aria-labelledby="mrTitle">
-          <div class="mr-rarity" id="mrRarity">UR</div>
+          <div class="mr-rarity" id="mrRarity">对手</div>
           <div class="eyebrow" id="mrEyebrow">MATCH COMPLETE</div>
           <h2 class="mr-title" id="mrTitle">胜利</h2>
           <p class="mr-sub" id="mrSub">漂亮！拿下赛点。</p>
@@ -326,30 +319,35 @@
       </div>
     </div>
 
-    <!-- UR 登场秀 -->
-    <div class="ur-showcase" id="urShowcase" hidden role="dialog" aria-modal="true" aria-label="UR 王楚钦登场">
-      <div class="ur-arena"></div>
-      <div class="ur-rays"></div>
-      <div class="ur-scan"></div>
-      <div class="ur-big" aria-hidden="true">UR</div>
-      <div class="ur-rings" aria-hidden="true"><i></i><i></i><i></i></div>
-      <canvas id="urSpark" aria-hidden="true"></canvas>
-      <div class="ur-content">
-        <div class="ur-kicker"><span></span> UNIQUE ULTRA RARE · 唯一 UR <span></span></div>
-        <div class="ur-card-wrap">
-          <div class="ur-front-card" id="urFrontCard">
-            <div class="uf-shine"></div>
-            <div class="uf-top"><b>UR</b><span id="urRank">#02</span></div>
-            <div class="uf-mark" id="urMark">钦</div>
-            <div class="uf-bottom"><strong id="urName">王楚钦</strong><small id="urEn">WANG CHUQIN · CHN</small></div>
+    <!-- 专属登场秀：每种特效由选手的排名、主题色与粒子形状决定 -->
+    <div class="pull-showcase" id="pullShowcase" hidden role="dialog" aria-modal="true" aria-label="选手专属登场特效">
+      <div class="ps-arena"></div>
+      <div class="ps-pattern" id="psPattern" data-pattern="starfield"></div>
+      <div class="ps-rays" id="psRays"></div>
+      <div class="ps-scan"></div>
+      <div class="ps-bigtype" id="psBigType" aria-hidden="true"></div>
+      <div class="ps-sigil" id="psSigil" aria-hidden="true"></div>
+      <div class="ps-rings" id="psRings" aria-hidden="true"></div>
+      <canvas id="psSpark" aria-hidden="true"></canvas>
+      <div class="ps-content">
+        <div class="ps-kicker"><span></span><b id="psKicker">专属登场</b><span></span></div>
+        <div class="ps-card-wrap">
+          <div class="ps-card" id="psCard">
+            <div class="ps-card-bg"></div>
+            <img class="ps-photo" id="psPhoto" alt="" draggable="false">
+            <div class="ps-card-vignette"></div>
+            <div class="ps-shine"></div>
+            <div class="ps-card-top"><span class="ps-tier" id="psTier"></span><span class="ps-rank" id="psRank"></span></div>
+            <div class="ps-card-bottom"><strong id="psCardName"></strong><small id="psCardEn"></small></div>
           </div>
+          <div class="ps-emblem" id="psEmblem" aria-hidden="true"></div>
         </div>
-        <div class="ur-title-line"><span class="ur-title-rule"></span><b>世界前十 · 王牌登场</b><span class="ur-title-rule"></span></div>
-        <h2 class="ur-name" id="urBigName">王楚钦</h2>
-        <p class="ur-meta" id="urMeta">男单世界第 2 · 左手 · 强势进攻</p>
-        <div class="ur-cta">点击任意处继续 <i>→</i></div>
+        <div class="ps-title-line"><span></span><b id="psTitle"></b><span></span></div>
+        <h2 class="ps-name" id="psName"></h2>
+        <p class="ps-meta" id="psMeta"></p>
+        <div class="ps-cta">点击任意处继续 <i>→</i></div>
       </div>
-      <div class="ur-announce" id="urAnnounce" aria-live="assertive"></div>
+      <div class="ps-announce" id="psAnnounce" aria-live="assertive"></div>
     </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -359,6 +357,9 @@
   <noscript><div class="noscript">请开启 JavaScript 后再进入球馆。</div></noscript>
 
   <script>
+/*__PHOTOS__*/
+  </script>
+  <script>
 /*__DATA__*/
   </script>
   <script>
@@ -366,6 +367,9 @@
   </script>
   <script>
 /*__RENDERER__*/
+  </script>
+  <script>
+/*__EFFECTS__*/
   </script>
   <script>
 /*__APP__*/

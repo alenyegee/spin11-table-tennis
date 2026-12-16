@@ -7,6 +7,7 @@
     "build": "node build.mjs",
     "test": "node --test test/engine.test.mjs",
     "test:ui": "node test/ui-smoke.mjs",
+    "make:share": "node scripts/make-share-card.mjs",
     "serve": "node test/serve.mjs"
   },
   "devDependencies": {

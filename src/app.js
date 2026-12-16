@@ -1,4 +1,4 @@
-/* SPIN 11 · 旋球十一 — 界面 / 抽卡 / UR 秀 / 音效 / 比赛循环 */
+/* SPIN 11 · 旋球十一 — 界面 / 真人抽卡 / 专属登场秀 / 音效 / 比赛循环 */
 (function () {
   'use strict';
 
@@ -91,28 +91,32 @@
         this.noise(0.10, 0.065, 2300, 1.1);
         this.tone(280, 0.13, 'sine', 0.065, 600);
         this.tone(580, 0.12, 'triangle', 0.03, 880, 0.09);
-      } else if (name === 'rarity') {
-        var r = opts.rarity || 'SR';
-        if (r === 'SR') {
-          notes = [523.25, 659.25, 783.99];
-          for (i = 0; i < notes.length; i++) this.tone(notes[i], 0.3, 'sine', 0.055, null, i * 0.07);
-          this.noise(0.28, 0.025, 4800, 0.8, 0.02);
-        } else if (r === 'SSR') {
-          notes = [523.25, 659.25, 783.99, 987.77, 1174.66];
-          for (i = 0; i < notes.length; i++) this.tone(notes[i], 0.4, 'triangle', 0.048, null, i * 0.065);
-          this.tone(1568, 0.36, 'sine', 0.024, null, 0.38);
-          this.noise(0.5, 0.036, 5200, 0.8);
-        } else {
-          this.tone(68, 0.9, 'sine', 0.16, 36);
-          notes = [196, 261.63, 329.63, 392, 523.25, 659.25, 783.99, 987.77, 1318.51];
-          for (i = 0; i < notes.length; i++) {
-            this.tone(notes[i], 0.72, 'triangle', 0.048, null, 0.08 + i * 0.085);
-            this.tone(notes[i] * 2, 0.42, 'sine', 0.017, null, 0.12 + i * 0.085);
+      } else if (name === 'pull') {
+        // 每位选手一套独立的音符动机 + 音色 + 节奏；排名越高，层次越丰富。
+        var pl = opts.player, fxo = pl.fx, sp = !!fxo.special;
+        notes = fxo.notes;
+        if (sp) {
+          this.tone(64, 0.95, 'sine', 0.17, 32);
+          this.tone(130.81, 0.9, 'triangle', 0.055, null, 0.04);
+        } else if (fxo.power >= 7) {
+          this.tone(82.41, 0.55, 'sine', 0.08, 50);
+        }
+        for (i = 0; i < notes.length; i++) {
+          var delay = 0.06 + i * fxo.tempo;
+          this.tone(notes[i], sp ? 0.72 : 0.36 + fxo.power * 0.012, fxo.wave || 'triangle', sp ? 0.05 : 0.046, null, delay);
+          if (fxo.power >= 5 || sp) this.tone(notes[i] * 2, sp ? 0.48 : 0.32, 'sine', sp ? 0.018 : 0.017, null, delay + 0.035);
+          if (sp && i < 5) this.tone(notes[i] / 2, 0.6, 'sine', 0.028, null, delay);
+        }
+        if (fxo.power >= 4 || sp) this.noise(sp ? 1.0 : 0.3 + fxo.power * 0.045, sp ? 0.055 : 0.023 + fxo.power * 0.0022, 3000 + fxo.power * 240, 0.8, 0.03);
+        if (fxo.power >= 8 || sp) {
+          var hi = notes[notes.length - 1] * 2;
+          this.tone(hi, 0.48, 'sine', 0.02, null, 0.08 + notes.length * fxo.tempo + 0.08);
+          if (sp) {
+            this.tone(hi * 1.25, 0.55, 'sine', 0.018, null, 1.15);
+            this.tone(hi * 1.5, 0.62, 'sine', 0.015, null, 1.32);
+            this.tone(hi * 2, 0.7, 'sine', 0.012, null, 1.5);
+            this.noise(0.95, 0.045, 6500, 0.8, 0.2);
           }
-          this.noise(0.95, 0.05, 6200, 0.8);
-          this.tone(1568, 0.36, 'sine', 0.022, null, 0.95);
-          this.tone(1975.5, 0.42, 'sine', 0.02, null, 1.12);
-          this.tone(2637, 0.5, 'sine', 0.016, null, 1.3);
         }
       } else if (name === 'serve') {
         this.noise(0.09, 0.042, 1900, 0.9);
@@ -151,258 +155,14 @@
   };
   Sound.on = state.soundOn = storeGet('spin11.sound', true) !== false;
 
-  // ═════════════════════════ 粒子特效（抽卡爆闪 / 礼花） ═════════════════════════
-  var FX = {
-    canvas: $('#fxCanvas'), ctx: null, w: 390, h: 844, dpr: 1,
-    particles: [], rings: [], glows: [],
-    init: function () { this.ctx = this.canvas.getContext('2d'); this.resize(); },
-    resize: function () {
-      var rect = app.getBoundingClientRect();
-      this.w = Math.max(1, rect.width); this.h = Math.max(1, rect.height);
-      this.dpr = Math.min(2, window.devicePixelRatio || 1);
-      if (this.canvas.width !== Math.round(this.w * this.dpr) || this.canvas.height !== Math.round(this.h * this.dpr)) {
-        this.canvas.width = Math.round(this.w * this.dpr); this.canvas.height = Math.round(this.h * this.dpr);
-      }
-    },
-    originOf: function (rect) {
-      if (!rect || (!rect.width && !rect.height)) return { x: this.w / 2, y: this.h * 0.42 };
-      var ar = app.getBoundingClientRect();
-      return { x: rect.left + rect.width / 2 - ar.left, y: rect.top + rect.height / 2 - ar.top };
-    },
-    burst: function (x, y, rarity, opts) {
-      opts = opts || {};
-      var palettes = {
-        UR: ['#fff5cf', '#ffe08a', '#ffc75a', '#ffb347', '#fffdf0', '#f1ae47'],
-        SSR: ['#e6d7ff', '#bca0ff', '#8e7aff', '#68e5ff', '#f5edff', '#7dacff'],
-        SR: ['#94eeff', '#d1f9ff', '#e0ff78', '#ffffff']
-      };
-      var cols = palettes[rarity] || palettes.SR;
-      var count = ({ UR: 88, SSR: 50, SR: 24 }[rarity] || 22) * (opts.roster ? 0.6 : 1);
-      for (var i = 0; i < count; i++) {
-        var a = Math.random() * Math.PI * 2;
-        var sp = 70 + Math.random() * (rarity === 'UR' ? 430 : rarity === 'SSR' ? 300 : 180);
-        var life = 0.55 + Math.random() * (rarity === 'UR' ? 0.9 : 0.55);
-        this.particles.push({
-          x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 50,
-          life: life, max: life, size: 1.3 + Math.random() * (rarity === 'UR' ? 2.8 : 2.0),
-          color: cols[Math.floor(Math.random() * cols.length)], grav: rarity === 'UR' ? 190 : 250,
-          drag: 1.8, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 9, shape: (i % 4 === 0 ? 'star' : i % 5 === 0 ? 'ribbon' : 'dot')
-        });
-      }
-      this.rings.push({ x: x, y: y, r: 8, vr: rarity === 'UR' ? 440 : 280, life: 0.65, max: 0.65, lw: rarity === 'UR' ? 3 : 2, color: cols[1] || cols[0] });
-      if (rarity === 'UR' || rarity === 'SSR') {
-        this.rings.push({ x: x, y: y, r: 2, vr: 200, life: 0.9, max: 0.9, lw: 2, color: cols[0] });
-      }
-      this.glows.push({ x: x, y: y, life: 0.55, max: 0.55, radius: rarity === 'UR' ? 250 : rarity === 'SSR' ? 170 : 95, color: rarity === 'UR' ? '255,190,76' : rarity === 'SSR' ? '158,127,255' : '93,224,255' });
-    },
-    playRarity: function (rarity, rect, opts) {
-      this.resize();
-      var o = this.originOf(rect);
-      this.burst(o.x, o.y, rarity, opts);
-      if (rarity === 'UR') { vibrate([18, 30, 22, 55, 70]); }
-    },
-    confetti: function (win, isUR) {
-      this.resize();
-      var cols = win
-        ? (isUR ? ['#ffe7a1', '#ffc75a', '#fff5d2', '#eea73a', '#d8ff4f'] : ['#d8ff4f', '#5ce4ff', '#ffffff', '#9bea7e', '#ffe08a'])
-        : ['#7694a9', '#a8bfcf', '#55758d', '#c4d9e8', '#ff9f78'];
-      var count = win ? 82 : 28;
-      for (var i = 0; i < count; i++) {
-        var x = this.w * (0.05 + Math.random() * 0.9);
-        var y = -12 - Math.random() * this.h * 0.2;
-        var life = 2.0 + Math.random() * 1.6;
-        this.particles.push({
-          x: x, y: y, vx: (Math.random() - 0.5) * 150, vy: 100 + Math.random() * 220,
-          life: life, max: life, size: 3.2 + Math.random() * 4.3, color: cols[Math.floor(Math.random() * cols.length)],
-          grav: 170, drag: 0.55, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 10, shape: 'ribbon'
-        });
-      }
-    },
-    update: function (dt) {
-      var p, i;
-      for (i = this.particles.length - 1; i >= 0; i--) {
-        p = this.particles[i];
-        p.life -= dt; if (p.life <= 0) { this.particles.splice(i, 1); continue; }
-        p.vy += p.grav * dt; p.vx *= Math.exp(-p.drag * dt); p.vy *= Math.exp(-p.drag * dt * 0.35);
-        p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
-      }
-      for (i = this.rings.length - 1; i >= 0; i--) {
-        var r = this.rings[i]; r.life -= dt; r.r += r.vr * dt * (0.4 + (1 - r.life / r.max)); if (r.life <= 0) this.rings.splice(i, 1);
-      }
-      for (i = this.glows.length - 1; i >= 0; i--) { this.glows[i].life -= dt; if (this.glows[i].life <= 0) this.glows.splice(i, 1); }
-    },
-    draw: function () {
-      var ctx = this.ctx; if (!ctx) return;
-      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      ctx.clearRect(0, 0, this.w, this.h);
-      if (!this.particles.length && !this.rings.length && !this.glows.length) return;
-      ctx.save();
-      var i;
-      for (i = 0; i < this.glows.length; i++) {
-        var g = this.glows[i], gt = clamp(g.life / g.max, 0, 1);
-        var gr = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.radius * (0.65 + 0.35 * (1 - gt)));
-        gr.addColorStop(0, 'rgba(' + g.color + ',' + (0.46 * gt) + ')');
-        gr.addColorStop(0.45, 'rgba(' + g.color + ',' + (0.14 * gt) + ')');
-        gr.addColorStop(1, 'rgba(' + g.color + ',0)');
-        ctx.fillStyle = gr; ctx.fillRect(0, 0, this.w, this.h);
-      }
-      for (i = 0; i < this.rings.length; i++) {
-        var r = this.rings[i], rt = clamp(r.life / r.max, 0, 1);
-        ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
-        ctx.strokeStyle = rgba(r.color, 0.75 * rt); ctx.lineWidth = r.lw * (0.4 + rt * 0.6); ctx.stroke();
-      }
-      ctx.globalCompositeOperation = 'lighter';
-      for (i = 0; i < this.particles.length; i++) {
-        var p = this.particles[i], t = clamp(p.life / p.max, 0, 1);
-        var a = Math.min(1, t * 1.8);
-        ctx.globalAlpha = a;
-        ctx.fillStyle = p.color; ctx.strokeStyle = p.color;
-        if (p.shape === 'dot') {
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.45 + t * 0.55), 0, Math.PI * 2); ctx.fill();
-        } else if (p.shape === 'ribbon') {
-          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-          ctx.fillRect(-p.size * 0.55, -p.size * 1.55, p.size * 1.1, p.size * 3.1); ctx.restore();
-        } else {
-          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-          var s = p.size * (0.8 + t * 0.8);
-          ctx.beginPath();
-          ctx.moveTo(0, -s * 2.4); ctx.quadraticCurveTo(s * .3, -s * .3, s * 2.4, 0);
-          ctx.quadraticCurveTo(s * .3, s * .3, 0, s * 2.4); ctx.quadraticCurveTo(-s * .3, s * .3, -s * 2.4, 0);
-          ctx.quadraticCurveTo(-s * .3, -s * .3, 0, -s * 2.4); ctx.fill(); ctx.restore();
-        }
-      }
-      ctx.restore();
-      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-    }
-  };
-  function rgba(hex, a) {
-    var m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 'rgba(255,255,255,' + a + ')';
-    var n = parseInt(m[1], 16); return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
-  }
+  // ═════════════════════════ 真人头像 / 专属特效实例 ═════════════════════════
+  function photoOf(p) { return (window.TTPhotos && window.TTPhotos[p.id]) || ''; }
+  function tierClass(tier) { return 'tier-' + String(tier).replace('+', 'P'); }
+  function tierTagClass(tier) { return 't-' + String(tier).replace('+', 'P'); }
 
-  // ═════════════════════════ UR 登场秀 ═════════════════════════
-  var UR = {
-    overlay: $('#urShowcase'), canvas: $('#urSpark'), ctx: null, w: 390, h: 844, dpr: 1,
-    open: false, leaving: false, age: 0, acc: 0, particles: [], autoTimer: null, leaveTimer: null, restoreFocus: null, onDone: null,
-    init: function () {
-      this.ctx = this.canvas.getContext('2d');
-      this.overlay.setAttribute('tabindex', '-1');
-      this.resize();
-    },
-    resize: function () {
-      var rect = app.getBoundingClientRect();
-      this.w = Math.max(1, rect.width); this.h = Math.max(1, rect.height);
-      this.dpr = Math.min(2, window.devicePixelRatio || 1);
-      if (this.canvas.width !== Math.round(this.w * this.dpr) || this.canvas.height !== Math.round(this.h * this.dpr)) {
-        this.canvas.width = Math.round(this.w * this.dpr); this.canvas.height = Math.round(this.h * this.dpr);
-      }
-    },
-    colors: ['#fff3c4', '#ffd66e', '#ffb94f', '#ffe6a5', '#ff9a3b', '#ffffff'],
-    addParticle: function (x, y, vx, vy, life, size, star) {
-      this.particles.push({ x: x, y: y, vx: vx, vy: vy, life: life, max: life, size: size, star: star, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 5, color: this.colors[Math.floor(Math.random() * this.colors.length)] });
-    },
-    burst: function (nx, ny, count) {
-      for (var i = 0; i < count; i++) {
-        var a = Math.random() * Math.PI * 2, sp = 110 + Math.random() * 420;
-        this.addParticle(nx * this.w, ny * this.h, Math.cos(a) * sp, Math.sin(a) * sp - 30, 0.8 + Math.random() * 1.2, 1.3 + Math.random() * 2.4, Math.random() < 0.36);
-      }
-    },
-    fill: function (p) {
-      $('#urRank').textContent = '#' + pad2(p.rank);
-      $('#urMark').textContent = p.mark;
-      $('#urName').textContent = p.name;
-      $('#urBigName').textContent = p.name;
-      $('#urEn').textContent = p.en.toUpperCase() + ' · ' + p.country;
-      $('#urMeta').textContent = (p.gender === 'M' ? '男单' : '女单') + '世界第 ' + p.rank + ' · ' + p.styleName;
-      $('#urFrontCard').style.setProperty('--kit', p.kit);
-      $('#urFrontCard').style.setProperty('--kit2', p.kit2);
-      $('#urAnnounce').textContent = 'UR 降临！' + p.name + '，' + (p.gender === 'M' ? '男单' : '女单') + '世界第 ' + p.rank + '，' + p.styleName + '。';
-    },
-    show: function (player, opts) {
-      opts = opts || {};
-      if (this.open) return;
-      this.fill(player);
-      this.resize();
-      this.particles = []; this.age = 0; this.acc = 0;
-      this.overlay.hidden = false;
-      this.overlay.classList.remove('show', 'leaving');
-      void this.overlay.offsetWidth;
-      this.overlay.classList.add('show');
-      this.open = true; this.leaving = false;
-      this.restoreFocus = document.activeElement;
-      this.onDone = typeof opts.onDone === 'function' ? opts.onDone : null;
-      this.burst(0.5, 0.43, 74);
-      Sound.play('rarity', { rarity: 'UR' });
-      vibrate([22, 34, 24, 55, 70]);
-      clearTimeout(this.autoTimer); clearTimeout(this.leaveTimer);
-      var duration = opts.duration || 3500;
-      var self = this;
-      this.autoTimer = setTimeout(function () { self.hide(); }, duration);
-      try { this.overlay.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
-    },
-    hide: function (cb) {
-      if (!this.open && !this.leaving) { if (typeof cb === 'function') cb(); return; }
-      var self = this;
-      clearTimeout(this.autoTimer);
-      this.open = false; this.leaving = true;
-      this.overlay.classList.remove('show'); this.overlay.classList.add('leaving');
-      if (this.ctx) this.ctx.clearRect(0, 0, this.w, this.h);
-      clearTimeout(this.leaveTimer);
-      this.leaveTimer = setTimeout(function () {
-        self.overlay.hidden = true; self.overlay.classList.remove('leaving');
-        self.leaving = false;
-        if (self.restoreFocus && self.restoreFocus.focus) { try { self.restoreFocus.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
-        if (typeof self.onDone === 'function') { var fn = self.onDone; self.onDone = null; fn(); }
-        if (typeof cb === 'function') cb();
-      }, 330);
-    },
-    closeImmediate: function () {
-      clearTimeout(this.autoTimer); clearTimeout(this.leaveTimer);
-      this.open = false; this.leaving = false; this.particles = [];
-      this.overlay.hidden = true; this.overlay.classList.remove('show', 'leaving');
-      if (this.ctx) this.ctx.clearRect(0, 0, this.w, this.h);
-    },
-    update: function (dt) {
-      if (!this.open || !this.ctx) return;
-      this.age += dt;
-      this.acc += dt * 55;
-      while (this.acc >= 1) {
-        this.acc -= 1;
-        var r = Math.random(), x, y;
-        if (r < 0.55) { x = Math.random() * this.w; y = this.h * (0.78 + Math.random() * 0.25); }
-        else if (r < 0.78) { x = -8; y = Math.random() * this.h * 0.9; }
-        else { x = this.w + 8; y = Math.random() * this.h * 0.9; }
-        this.addParticle(x, y, (Math.random() - 0.5) * 36, -(35 + Math.random() * 95), 1.2 + Math.random() * 1.5, 0.7 + Math.random() * 1.8, Math.random() < 0.32);
-      }
-      var ctx = this.ctx;
-      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      ctx.clearRect(0, 0, this.w, this.h);
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      for (var i = this.particles.length - 1; i >= 0; i--) {
-        var p = this.particles[i];
-        p.life -= dt;
-        if (p.life <= 0) { this.particles.splice(i, 1); continue; }
-        p.vy -= 10 * dt; p.vx *= Math.exp(-0.7 * dt);
-        p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
-        if (p.y < -30) { p.y = this.h + 10; p.x = Math.random() * this.w; }
-        var a = Math.min(1, (p.life / p.max) * 2.6) * (0.55 + 0.45 * Math.sin(this.age * 3 + p.rot) ** 2);
-        ctx.globalAlpha = a; ctx.fillStyle = p.color;
-        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-        if (p.star) {
-          var s = p.size * 1.8;
-          ctx.beginPath(); ctx.moveTo(0, -s * 2.2); ctx.quadraticCurveTo(s * .25, -s * .25, s * 2.2, 0);
-          ctx.quadraticCurveTo(s * .25, s * .25, 0, s * 2.2); ctx.quadraticCurveTo(-s * .25, s * .25, -s * 2.2, 0);
-          ctx.quadraticCurveTo(-s * .25, -s * .25, 0, -s * 2.2); ctx.fill();
-        } else {
-          ctx.beginPath(); ctx.arc(0, 0, p.size, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.restore();
-      }
-      ctx.restore();
-      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-    }
-  };
+  // FX 与 Showcase 由 src/effects.js 提供；每种特效按选手的 fx 主题独立绘制。
+  var FX = window.SpinFXKit.createFX({ app: app, Sound: Sound });
+  var Showcase = window.SpinFXKit.createShowcase({ app: app, Sound: Sound, photoOf: photoOf });
 
   // ═════════════════════════ 首页 / 难度 / 图鉴 ═════════════════════════
   function playerGenderLabel(p) { return p.gender === 'M' ? '男单' : '女单'; }
@@ -449,21 +209,21 @@
     }
     var selected = DATA.BY_ID[state.rosterSelectedId];
     var grid = $('#rosterGrid');
+    // 图鉴只展示真人头像、排名与打法，不显示任何稀有度 / 特效信息。
     grid.innerHTML = list.map(function (p) {
-      return '<button type="button" class="roster-card rarity-' + p.rarity + (p.id === state.rosterSelectedId ? ' selected' : '') + '" data-id="' + p.id + '" style="--kit:' + p.kit + '" aria-label="' + p.name + '，' + playerGenderLabel(p) + '世界第 ' + p.rank + '，' + p.rarity + '">' +
+      return '<button type="button" class="roster-card' + (p.id === state.rosterSelectedId ? ' selected' : '') + '" data-id="' + p.id + '" aria-label="' + p.name + '，' + playerGenderLabel(p) + '世界第 ' + p.rank + '">' +
         '<span class="rc-rank">' + pad2(p.rank) + '</span>' +
-        '<span class="rc-mark">' + p.mark + '</span>' +
-        '<span class="rc-info"><strong>' + (p.short || p.name) + '</strong><small>' + p.country + ' · ' + p.points + ' PTS</small></span>' +
-        '<span class="rc-rarity">' + p.rarity + '</span></button>';
+        '<span class="rc-photo"><img src="' + photoOf(p) + '" alt="' + p.name + '" draggable="false"></span>' +
+        '<span class="rc-info"><strong>' + (p.short || p.name) + '</strong><small>' + p.country + ' · ' + p.points + ' PTS</small></span></button>';
     }).join('');
     $$('#rosterTabs button').forEach(function (b) {
       var on = b.dataset.gender === state.rosterGender;
       b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    // 底部选中信息
+    // 底部选中信息：头像、排名、姓名与打法
     var p = selected;
-    var avatar = $('#rdAvatar'); avatar.style.setProperty('--kit', p.kit); setText(avatar, p.mark);
-    var tag = $('#rdRarity'); tag.className = 'rarity-tag r-' + p.rarity; tag.textContent = p.rarity + (p.rarity === 'UR' ? ' · 唯一' : '');
+    var avatar = $('#rdAvatar'); avatar.innerHTML = '<img src="' + photoOf(p) + '" alt="' + p.name + '" draggable="false">';
+    var tag = $('#rdRank'); tag.className = 'rank-tag'; tag.textContent = 'NO.' + pad2(p.rank);
     setText($('#rdMeta'), playerGenderLabel(p) + ' #' + p.rank + ' · ' + p.country + ' · ' + p.points + ' 分');
     setText($('#rdName'), p.name);
     setText($('#rdStyle'), p.styleName + ' · 实力 ' + p.rating);
@@ -475,21 +235,7 @@
     state.rosterSelectedId = id;
     if (p.gender !== state.rosterGender) state.rosterGender = p.gender;
     renderRoster();
-    if (trigger) {
-      if (p.rarity === 'UR') {
-        var card = $('.roster-card[data-id="' + id + '"]');
-        var rect = card ? card.getBoundingClientRect() : app.getBoundingClientRect();
-        FX.playRarity('UR', rect, { roster: true });
-        Sound.play('rarity', { rarity: 'UR' });
-        UR.show(p, { duration: 3600 });
-      } else {
-        Sound.play('click');
-      }
-    }
-    if (window.innerWidth <= 520) {
-      var sc = $('#rosterScroll'), grid = $('#rosterGrid');
-      // 不自动滚到底，保留用户的浏览节奏
-    }
+    if (trigger) Sound.play('click');
   }
   function openRoster(gender, id, trigger) {
     state.rosterGender = gender || state.rosterGender || 'M';
@@ -502,42 +248,37 @@
     if (id) selectRosterPlayer(id, !!trigger);
     else Sound.play('click');
   }
-  function triggerRosterURShow() {
-    state.rosterGender = 'M'; state.rosterSelectedId = 'wangcq'; renderRoster();
-    var p = DATA.BY_ID.wangcq, card = $('.roster-card[data-id="wangcq"]');
-    FX.playRarity('UR', card ? card.getBoundingClientRect() : app.getBoundingClientRect(), { roster: true });
-    Sound.play('rarity', { rarity: 'UR' });
-    UR.show(p, { duration: 3600 });
-  }
 
   // ═════════════════════════ 开局抽卡 ═════════════════════════
   function chooseDrawCards() {
     var pool = DATA.PLAYERS.slice();
     var cards = [];
-    var weights = DATA.RARITY_WEIGHT;
+    var weights = DATA.RARITY_WEIGHT, tiers = DATA.TIERS;
     for (var k = 0; k < 3; k++) {
       var avail = pool.filter(function (p) { return cards.indexOf(p) < 0; });
-      var rarityPick = null, sum = 0, rarities = ['UR', 'SSR', 'SR'], ws = [];
-      for (var r = 0; r < rarities.length; r++) {
-        var has = avail.some(function (p) { return p.rarity === rarities[r]; });
-        var w = has ? (weights[rarities[r]] || 0) : 0; ws.push(w); sum += w;
+      var tierPick = null, sum = 0, ws = [];
+      for (var r = 0; r < tiers.length; r++) {
+        var has = avail.some(function (p) { return p.fx.tier === tiers[r]; });
+        var w = has ? (weights[tiers[r]] || 0) : 0; ws.push(w); sum += w;
       }
       var roll = Math.random() * sum, acc = 0;
-      for (var j = 0; j < rarities.length; j++) {
-        acc += ws[j]; if (roll <= acc) { rarityPick = rarities[j]; break; }
+      for (var j = 0; j < tiers.length; j++) {
+        if (ws[j] <= 0) continue;
+        acc += ws[j]; if (roll <= acc) { tierPick = tiers[j]; break; }
       }
-      if (!rarityPick) rarityPick = 'SR';
-      var group = avail.filter(function (p) { return p.rarity === rarityPick; });
+      if (!tierPick) tierPick = 'SR';
+      var group = avail.filter(function (p) { return p.fx.tier === tierPick; });
       var pick = group[Math.floor(Math.random() * group.length)];
       cards.push(pick);
     }
     return cards;
   }
   function frontMarkup(p) {
+    var photo = photoOf(p);
     return '<span class="cf-shine"></span>' +
-      '<span class="cf-top"><b>#' + pad2(p.rank) + '</b><em>' + p.rarity + '</em></span>' +
-      '<span class="cf-mark" style="--kit:' + p.kit + '">' + p.mark + '</span>' +
-      '<span class="cf-bottom"><strong>' + (p.short || p.name) + '</strong><small>' + p.country + ' · ' + p.points + ' PTS</small></span>';
+      '<span class="cf-top"><b>#' + pad2(p.rank) + '</b><em>' + p.fx.tier + '</em></span>' +
+      (photo ? '<img class="cf-photo" src="' + photo + '" alt="' + p.name + '" draggable="false">' : '') +
+      '<span class="cf-bottom"><strong>' + (p.short || p.name) + '</strong><small>' + p.country + ' · ' + p.fx.title + '</small></span>';
   }
   function prepareDraw() {
     state.drawToken++;
@@ -546,8 +287,11 @@
     var deck = $('#deck'); deck.classList.remove('has-flip');
     $$('.draw-card').forEach(function (card, i) {
       card.classList.remove('is-flipped', 'dimmed'); card.disabled = false;
-      var p = state.drawCards[i], front = $('.card-front', card);
-      front.className = 'card-front rarity-' + p.rarity;
+      var p = state.drawCards[i], fx = p.fx, front = $('.card-front', card);
+      front.className = 'card-front cf-card ' + tierClass(fx.tier);
+      front.dataset.shape = fx.shape;
+      front.style.setProperty('--fx-a', fx.colors[0]); front.style.setProperty('--fx-b', fx.colors[1]);
+      front.style.setProperty('--fx-c', fx.colors[2]); front.style.setProperty('--fx-deep', fx.deep);
       front.innerHTML = frontMarkup(p);
       card.setAttribute('aria-label', '翻开第 ' + (i + 1) + ' 张卡');
       card.style.animationDelay = (i * 70) + 'ms';
@@ -560,12 +304,14 @@
     $('#deck').style.pointerEvents = '';
   }
   function resultMarkup(p) {
-    var styleBadge = p.styleName;
-    return '<div class="dr-head">' +
-      '<span class="rarity-tag r-' + p.rarity + '">' + p.rarity + (p.rarity === 'UR' ? ' · 唯一' : '') + '</span>' +
+    var fx = p.fx, photo = photoOf(p);
+    return '<span class="dr-thumb"><img src="' + photo + '" alt="' + p.name + '" draggable="false"></span>' +
+      '<div class="dr-copy"><div class="dr-head">' +
+      '<span class="tier-tag ' + tierTagClass(fx.tier) + '">' + fx.tier + '</span>' +
       '<span class="dr-rank">' + playerGenderLabel(p) + '世界第 ' + p.rank + ' · ' + p.points + ' 分</span></div>' +
       '<div class="dr-name-line"><strong>' + p.name + '</strong><span>' + p.en.toUpperCase() + '</span></div>' +
-      '<div class="dr-meta"><span class="dot"></span><b>' + p.countryName + ' · ' + p.country + '</b><span class="dot"></span><span>' + styleBadge + '</span><span class="dot"></span><span>实力 ' + p.rating + '</span></div>';
+      '<div class="dr-meta"><span class="dot"></span><b>' + p.countryName + ' · ' + p.country + '</b><span class="dot"></span><span>' + p.styleName + '</span><span class="dot"></span><span>实力 ' + p.rating + '</span></div>' +
+      '<div class="dr-theme"><i></i>' + fx.title + ' · 专属登场</div></div>';
   }
   function flipCard(index) {
     if (state.drawRevealed) return;
@@ -582,24 +328,27 @@
     }, 510);
   }
   function revealDrawResult(p, index) {
+    var fx = p.fx;
     var rb = $('#drawResultBody');
     $('#drawPlaceholder').hidden = true;
-    rb.hidden = false; rb.className = 'draw-result rarity-' + p.rarity;
+    rb.hidden = false; rb.className = 'draw-result';
+    rb.style.setProperty('--fx-a', fx.colors[0]); rb.style.setProperty('--fx-b', fx.colors[1]);
+    rb.style.setProperty('--fx-c', fx.colors[2]); rb.style.setProperty('--fx-deep', fx.deep);
     rb.innerHTML = resultMarkup(p);
     // 重播进入动画
     rb.style.animation = 'none'; void rb.offsetWidth; rb.style.animation = '';
     var fight = $('#btnFight'); fight.disabled = false;
     setText($('strong', fight), '迎战 ' + (p.short || p.name));
-    setText($('small', fight), p.rarity === 'UR' ? 'UR 已降临 · 点击上台' : (p.rarity + ' 对手 · 点击上台'));
+    setText($('small', fight), fx.tier === 'UR' ? '隐藏彩蛋 · 点击上台' : (fx.title + ' · 点击上台'));
     $('#btnRedraw').hidden = false;
     var card = $$('.draw-card')[index];
     var rect = card.getBoundingClientRect();
-    FX.playRarity(p.rarity, rect);
-    Sound.play('rarity', { rarity: p.rarity });
-    if (p.rarity === 'UR') {
-      vibrate([20, 35, 20, 50, 70]);
-      setTimeout(function () { UR.show(p, { duration: 3800, source: 'draw' }); }, 430);
-    }
+    // 每个选手都按自己的主题爆发粒子，然后进入专属登场秀。
+    FX.playPull(p, rect);
+    var token = state.drawToken;
+    setTimeout(function () {
+      if (token === state.drawToken && state.screen === 'draw') Showcase.show(p);
+    }, 380);
   }
   function redraw() {
     Sound.play('click'); prepareDraw();
@@ -629,7 +378,7 @@
   }
   function goHome() {
     if (state.screen === 'game') { state.match = null; state.paused = true; }
-    if (UR.open) UR.closeImmediate();
+    if (Showcase.open) Showcase.closeImmediate();
     setScreen('home'); Sound.play('click');
   }
   function syncGameLayout() {
@@ -764,7 +513,7 @@
   function startMatch(opponent) {
     if (!opponent) return;
     Sound.ensure(); Sound.play('click');
-    if (UR.open) UR.closeImmediate();
+    if (Showcase.open) Showcase.closeImmediate();
     $('#pauseModal').hidden = true; $('#matchResult').hidden = true; $('#howModal').hidden = true; $('#shareModal').hidden = true;
     state.matchToken++;
     state.opponent = opponent; state.paused = false; state.pauseOpen = false; state.matchOverShown = false;
@@ -837,21 +586,21 @@
       state.career.bestRally = Math.max(state.career.bestRally || 0, e.stats.longestRally);
     }
     storeSet('spin11.career', state.career); updateCareerUI();
-    FX.confetti(win, m.opponent.rarity === 'UR');
+    FX.confetti(win, m.opponent.fx.tier === 'UR');
     Sound.play(win ? 'win' : 'lose');
     var myToken = state.matchToken;
     setTimeout(function () { if (myToken !== state.matchToken || state.screen !== 'game') return; showMatchResult(e); }, 380);
   }
   function showMatchResult(e) {
     var m = state.match; if (!m) return;
-    var win = e.winner === 'player', opp = m.opponent, urWin = win && opp.rarity === 'UR';
+    var win = e.winner === 'player', opp = m.opponent, urWin = win && opp.fx.tier === 'UR';
     var card = $('.mr-card');
     card.className = 'mr-card ' + (win ? (urWin ? 'win ur-win' : 'win') : 'lose');
-    setText($('#mrRarity'), opp.rarity + ' 对手 · ' + playerGenderLabel(opp) + ' #' + opp.rank);
+    setText($('#mrRarity'), opp.fx.tier + ' 对手 · ' + playerGenderLabel(opp) + ' #' + opp.rank);
     setText($('#mrEyebrow'), win ? 'VICTORY · 比赛结束' : 'DEFEAT · 比赛结束');
-    setText($('#mrTitle'), urWin ? '你击败了 UR 王楚钦' : (win ? '胜利' : '惜败'));
+    setText($('#mrTitle'), urWin ? '你击败了隐藏彩蛋 ' + opp.name : (win ? '胜利' : '惜败'));
     setText($('#mrSub'), win
-      ? (urWin ? '世界前十的王牌，被你亲手拉下马。' : '漂亮！抓住机会拿下赛点。')
+      ? (urWin ? '连隐藏的 UR 彩蛋也被你亲手拿下！' : '漂亮！抓住机会拿下赛点。')
       : (opp.name + ' 拿下这一局。换个球路，再战一场！'));
     setText($('#mrAiName'), opp.short || opp.name);
     setText($('#mrAiScore'), e.scores.ai); setText($('#mrPlayerScore'), e.scores.player);
@@ -993,7 +742,7 @@
     $('#btnRoster').addEventListener('click', function () { openRoster('M', null, false); Sound.play('click'); });
     $('#btnHow').addEventListener('click', openHow);
     $('#btnShare').addEventListener('click', function () { openShare(); });
-    $('#btnUrTeaser').addEventListener('click', function () { openRoster('M', 'wangcq', true); });
+    $('#btnMystery').addEventListener('click', function () { Sound.play('click'); setScreen('draw'); });
 
     // 抽卡
     $('#btnDrawBack').addEventListener('click', function () { goHome(); });
@@ -1018,10 +767,6 @@
       var btn = e.target.closest('.roster-card'); if (!btn) return;
       selectRosterPlayer(btn.dataset.id, true);
     });
-    $('#btnRosterUR').addEventListener('click', function () {
-      triggerRosterURShow();
-    });
-    $('#rosterUrBanner').addEventListener('click', triggerRosterURShow);
     $('#btnChallenge').addEventListener('click', function () {
       var p = DATA.BY_ID[state.rosterSelectedId]; if (p) startMatch(p);
     });
@@ -1069,11 +814,11 @@
     });
     bindGameControls();
 
-    // UR 秀点击 / Escape
-    $('#urShowcase').addEventListener('click', function () { if (UR.open) UR.hide(); });
+    // 专属登场秀点击 / Escape
+    $('#pullShowcase').addEventListener('click', function () { if (Showcase.open) Showcase.hide(); });
     document.addEventListener('keydown', function (e) {
-      if (UR.open) {
-        if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); UR.hide(); }
+      if (Showcase.open) {
+        if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); Showcase.hide(); }
         return;
       }
       var howOpen = !$('#howModal').hidden, shareOpen = !$('#shareModal').hidden;
@@ -1112,7 +857,7 @@
     });
   }
   function onResize() {
-    FX.resize(); UR.resize();
+    FX.resize(); Showcase.resize();
     if (gameRenderer) { syncGameLayout(); }
   }
 
@@ -1122,7 +867,7 @@
     var dt = lastTime ? Math.min(0.05, Math.max(0, (now - lastTime) / 1000)) : 0.016;
     lastTime = now;
     FX.update(dt);
-    UR.update(dt);
+    Showcase.update(dt);
     if (state.screen === 'home') {
       R.drawHero($('#heroCanvas'), now / 1000, DATA.BY_ID.wangcq);
     } else if (state.screen === 'game' && state.match) {
@@ -1153,7 +898,7 @@
       state.career = { played: Number(saved.played) || 0, wins: Array.isArray(saved.wins) ? saved.wins : [], bestRally: Number(saved.bestRally) || 0 };
     }
     updateSoundButtons(); setDifficulty(1, true); updateCareerUI();
-    FX.init(); UR.init();
+    FX.init(); Showcase.init();
     // 准备首屏
     renderRoster();
     bindEvents();
@@ -1164,7 +909,7 @@
 
   // 暴露少量调试 / 自动化测试入口（不影响正常玩法）
   window.__spin11 = {
-    state: state, DATA: DATA, Engine: E, Sound: Sound, FX: FX, UR: UR,
+    state: state, DATA: DATA, Engine: E, Sound: Sound, FX: FX, Showcase: Showcase,
     startMatch: startMatch, setScreen: setScreen, prepareDraw: prepareDraw, flipCard: flipCard,
     selectRosterPlayer: selectRosterPlayer, openRoster: openRoster, openPause: openPause, resumeGame: resumeGame,
     pressShot: pressShot, getRenderer: function () { return gameRenderer; }
