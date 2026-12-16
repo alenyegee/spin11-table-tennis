@@ -1,0 +1,169 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { simulateMatch, mulberry32 } from './sim-bot.mjs';
+const require = createRequire(import.meta.url);
+const DATA = require('../src/data.js');
+const E = require('../src/engine.js');
+const P = E._physics;
+
+function inRange(v, a, b) { assert.ok(v >= a && v <= b, `${v} not in [${a}, ${b}]`); }
+
+test('WTT 2026 第51周数据：男女各10人、排名连续、王楚钦是唯一UR', () => {
+  assert.equal(DATA.PLAYERS.length, 20);
+  for (const g of ['M', 'F']) {
+    const list = DATA.PLAYERS.filter(p => p.gender === g);
+    assert.equal(list.length, 10);
+    assert.deepEqual(list.map(p => p.rank).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert.equal(new Set(list.map(p => p.id)).size, 10);
+  }
+  const ur = DATA.PLAYERS.filter(p => p.rarity === 'UR');
+  assert.deepEqual(ur.map(p => p.id), ['wangcq']);
+  assert.equal(DATA.BY_ID.wangcq.name, '王楚钦');
+  assert.equal(DATA.BY_ID.wangcq.rank, 2);
+  assert.equal(DATA.BY_ID.wangcq.points, 6738);
+  assert.equal(DATA.BY_ID.sora.rank, 1);
+  assert.equal(DATA.BY_ID.sora.points, 7680);
+  assert.equal(DATA.BY_ID.sys.rank, 1);
+  assert.equal(DATA.BY_ID.sys.points, 9761);
+  assert.deepEqual(DATA.PLAYERS.filter(p => p.gender === 'M').sort((a, b) => a.rank - b.rank).map(p => p.name),
+    ['松岛辉空', '王楚钦', '费利克斯·勒布伦', '张本智和', '雨果·卡尔德拉诺', '林昀儒', '特鲁斯·莫雷加德', '张禹珍', '户上隼辅', '艾利克斯·勒布伦']);
+  assert.deepEqual(DATA.PLAYERS.filter(p => p.gender === 'F').sort((a, b) => a.rank - b.rank).map(p => p.name),
+    ['孙颖莎', '王曼昱', '张本美和', '王艺迪', '蒯曼', '早田希娜', '陈幸同', '陈熠', '佐藤瞳', '大藤沙月']);
+});
+
+test('标准器材比例：球台 2.74×1.525m、网高 15.25cm、球径 40mm', () => {
+  assert.equal(E.K.L, 2.74);
+  assert.equal(E.K.W, 1.525);
+  assert.equal(E.K.NET_H, 0.1525);
+  assert.ok(Math.abs(E.K.R * 2 - 0.04) < 1e-12);
+  assert.equal(E.K.NET_HALF, 0.7625 + 0.1525);
+});
+
+test('上旋下扎、下旋上飘；侧旋横向弯曲，左右方向相反', () => {
+  const top = P.accel(0, 6, 0, 180, 0);
+  const back = P.accel(0, 6, 0, -180, 0);
+  assert.ok(top.az < -E.K.G - 0.5, '上旋应产生额外下坠');
+  assert.ok(back.az > -E.K.G + 0.5, '下旋应产生升力');
+  const right = P.accel(0, 6, 0, 40, 200);
+  const left = P.accel(0, 6, 0, 40, -200);
+  assert.ok(right.ax > 0.5 && left.ax < -0.5);
+  // 落台后：上旋前窜、下旋减速，右侧旋向 +x 拐
+  const a = { x: 0, y: 0, z: 0.02, vx: 0, vy: 2.4, vz: -2, top: 180, side: 200 };
+  const b = { x: 0, y: 0, z: 0.02, vx: 0, vy: 2.4, vz: -2, top: -180, side: -200 };
+  P.bounceOnTable(a); P.bounceOnTable(b);
+  assert.ok(a.vy > b.vy, '上旋落台后应比下旋更往前冲');
+  assert.ok(a.vx > 0 && b.vx < 0, '左右侧旋落台后应朝相反方向拐');
+});
+
+test('击球求解器：五种球路均能过网并落到目标点', () => {
+  for (const hitter of ['player', 'ai']) {
+    for (const key of E.SHOT_KEYS) {
+      const cfg = E.SHOTS[key];
+      const start = { x: -0.12, y: hitter === 'player' ? -1.08 : 1.08, z: 0.24 };
+      const targetX = 0.34, targetY = hitter === 'player' ? 0.82 : -0.82;
+      const shot = P.makeShot(start, targetX, targetY, cfg.top, cfg.side, cfg.time);
+      const end = P.integrateFree(start, shot, cfg.top, cfg.side, shot.time, 200);
+      assert.ok(Math.abs(end.x - targetX) < 0.035, `${hitter}/${key} x落点偏差 ${end.x}`);
+      assert.ok(Math.abs(end.y - targetY) < 0.035, `${hitter}/${key} y落点偏差 ${end.y}`);
+      inRange(end.z, E.K.R - 0.005, E.K.R + 0.05);
+      const info = P.pathInfo(start, shot, cfg.top, cfg.side, targetY > start.y ? 1 : -1, targetY);
+      assert.ok(info.netZ > E.K.NET_H + E.K.R, `${hitter}/${key} 没有过网：${info.netZ}`);
+    }
+  }
+});
+
+test('四种发球均先落己方，再落对方；AI 发球同样合法', () => {
+  for (const spin of E.SPIN_KEYS) {
+    const m = E.createMatch({ opponent: DATA.BY_ID.sora, firstServer: 'player', rng: mulberry32(11) });
+    const res = m.servePlayer(spin);
+    assert.equal(res.ok, true);
+    let landed = null, firstBounce = null, fault = null;
+    for (let i = 0; i < 600 && !landed && !fault; i++) {
+      m.update(1 / 120);
+      for (const e of m.drainEvents()) {
+        if (e.type === 'bounce' && !firstBounce) firstBounce = e;
+        if (e.type === 'validLanding') landed = e;
+        if (e.type === 'point') fault = e;
+      }
+    }
+    assert.equal(firstBounce.side, 'near', `player ${spin} 第一跳应在己方`);
+    assert.ok(landed && landed.kind === 'serve' && landed.side === 'far' && landed.x >= -E.K.HW && landed.x <= E.K.HW, `player ${spin} 未合法落台`);
+    assert.equal(fault, null, `player ${spin} 不应发球失误：${fault && fault.reason}`);
+  }
+  for (const spin of E.SPIN_KEYS) {
+    const s = P.buildServe({ server: 'ai', spin, x0: 0, targetX: -0.25, targetY: spin === 'chop' ? -0.4 : -0.7 });
+    assert.equal(s.bounces.length, 2);
+    assert.equal(s.bounces[0].side, 'far');
+    assert.equal(s.bounces[1].side, 'near');
+    assert.ok(Math.abs(s.bounces[1].y - (spin === 'chop' ? -0.4 : -0.7)) < 0.22);
+  }
+});
+
+test('11分制：10平后必须净胜2分；10-0、10-9可正常结束', () => {
+  let m = E.createMatch({ opponent: DATA.BY_ID.sora, firstServer: 'player', rng: mulberry32(3) });
+  m.scores = { player: 10, ai: 10 }; m.phase = 'rally';
+  m.awardPoint('player', 'test'); assert.equal(m.phase, 'point_over'); assert.equal(m.scores.player, 11);
+  m.phase = 'rally'; m.awardPoint('player', 'test');
+  assert.equal(m.phase, 'match_over'); assert.equal(m.matchWinner, 'player'); assert.deepEqual(m.scores, { player: 12, ai: 10 });
+  let m2 = E.createMatch({ opponent: DATA.BY_ID.sora, firstServer: 'ai', rng: mulberry32(4) });
+  m2.scores = { player: 10, ai: 0 }; m2.phase = 'rally'; m2.ball = null;
+  m2.awardPoint('player', 'test'); assert.equal(m2.phase, 'match_over'); assert.equal(m2.matchWinner, 'player');
+  let m3 = E.createMatch({ opponent: DATA.BY_ID.sora, firstServer: 'ai', rng: mulberry32(5) });
+  m3.scores = { player: 10, ai: 9 }; m3.phase = 'rally'; m3.ball = null;
+  m3.awardPoint('player', 'test'); assert.equal(m3.phase, 'match_over'); assert.deepEqual(m3.scores, { player: 11, ai: 9 });
+});
+
+test('发球轮换：每2分换发，10平后每分换发', () => {
+  for (const first of ['player', 'ai']) {
+    const m = E.createMatch({ opponent: DATA.BY_ID.sora, firstServer: first, rng: mulberry32(1) });
+    const next = first === 'player' ? 'ai' : 'player';
+    for (let total = 0; total < 20; total++) {
+      assert.equal(m.serverFor(total), Math.floor(total / 2) % 2 === 0 ? first : next, `total=${total} 发球方错误`);
+    }
+    assert.equal(m.serverFor(20), first, '10平后第1分由首发方发');
+    assert.equal(m.serverFor(21), first === 'player' ? 'ai' : 'player');
+    assert.equal(m.serverFor(22), first);
+    assert.equal(m.serverFor(23), first === 'player' ? 'ai' : 'player');
+  }
+});
+
+test('擦网球：发球擦网后合法落台判重发，不计分', () => {
+  const m = E.createMatch({ opponent: DATA.BY_ID.sora, firstServer: 'player', rng: mulberry32(7) });
+  m.phase = 'rally';
+  m.ball = { x: 0.1, y: 0.52, z: 0.02, vx: 0.1, vy: 1.1, vz: 0.2, top: 0, side: 0, lastHit: 'player', isServe: true, serveOwnBounced: true, serveLanded: false, validBounce: false, netTouch: true, age: 0, dead: false };
+  m.handleTableBounce('far');
+  assert.equal(m.phase, 'let_wait');
+  assert.equal(m.stats.lets, 1);
+  assert.deepEqual(m.scores, { player: 0, ai: 0 });
+  for (let i = 0; i < 80; i++) m.update(1 / 60);
+  assert.equal(m.phase, 'serve_wait');
+  assert.equal(m.server, 'player');
+  assert.deepEqual(m.scores, { player: 0, ai: 0 });
+});
+
+test('发球先落错半台/二次落己方台面均判失分', () => {
+  const m = E.createMatch({ opponent: DATA.BY_ID.sora, firstServer: 'player', rng: mulberry32(8) });
+  m.phase = 'rally';
+  m.ball = { x: 0.1, y: 0.52, z: 0.02, vx: 0.1, vy: 1.1, vz: 0.2, top: 0, side: 0, lastHit: 'player', isServe: true, serveOwnBounced: true, serveLanded: false, validBounce: false, netTouch: false, dead: false };
+  m.handleTableBounce('near');
+  assert.deepEqual(m.scores, { player: 0, ai: 1 });
+  const m2 = E.createMatch({ opponent: DATA.BY_ID.sora, firstServer: 'player', rng: mulberry32(9) });
+  m2.phase = 'rally';
+  m2.ball = { x: 0.1, y: 0.52, z: 0.02, vx: 0.1, vy: 1.1, vz: 0.2, top: 0, side: 0, lastHit: 'player', isServe: true, serveOwnBounced: false, serveLanded: false, validBounce: false, netTouch: false, dead: false };
+  m2.handleTableBounce('far');
+  assert.deepEqual(m2.scores, { player: 0, ai: 1 });
+});
+
+test('智能回球机器人能完成整局：比分合法、数据统计无异常', () => {
+  for (let s = 0; s < 6; s++) {
+    const opp = DATA.PLAYERS[(s * 7 + 1) % 20];
+    const r = simulateMatch(opp, s % 3, 100 + s * 13, { smart: true, firstServer: 'player' });
+    assert.equal(r.phase, 'match_over', `对 ${opp.name} 未在时限内结束：${r.score}`);
+    const [p, a] = r.score;
+    assert.ok(Math.max(p, a) >= 11 && Math.abs(p - a) >= 2, `非法终局比分 ${p}:${a}`);
+    assert.ok(p >= 0 && a >= 0);
+    assert.ok(r.avgRally > 1 && r.avgRally < 40, `平均回合数异常 ${r.avgRally}`);
+    assert.ok(r.time < 300, `单局时长过长 ${r.time}`);
+  }
+});

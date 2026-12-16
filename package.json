@@ -1,0 +1,15 @@
+{
+  "name": "spin11-table-tennis",
+  "version": "1.0.0",
+  "private": true,
+  "description": "旋球十一 SPIN 11 — 单文件 HTML5 Canvas 乒乓球游戏",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/engine.test.mjs",
+    "test:ui": "node test/ui-smoke.mjs",
+    "serve": "node test/serve.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}

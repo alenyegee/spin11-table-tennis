@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#06121b">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>旋球十一 SPIN 11｜抽卡挑战 WTT 世界前十</title>
+  <meta name="description" content="抽一位 WTT 世界前十，用上旋、下旋、侧旋拿下 11 分！20 位顶尖对手，唯一 UR 王楚钦，微信打开即玩。">
+  <meta property="og:title" content="旋球十一 SPIN 11｜用旋转拿下第 11 分">
+  <meta property="og:description" content="开局抽卡，挑战 WTT 男女单打世界前十。标准球台 · 真实旋转 · 11 分制对战。">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="share-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2306121b'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%23ff9a3c'/%3E%3Cpath d='M20 22c8 5 18 5 26 0M18 34c9 5 19 5 28 0M24 46c6 3 12 3 18 0' stroke='%23fff3c4' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+  <style>
+/*__CSS__*/
+  </style>
+</head>
+<body>
+  <!-- 内联 SVG 图标 -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5c1.2 1 1.8 2.2 1.8 3.5s-.6 2.5-1.8 3.5M18.7 5.6c2 1.6 3.1 3.7 3.1 6.4s-1.1 4.8-3.1 6.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.7" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6" cy="12" r="2.7" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="19" r="2.7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.4 10.7l7.2-4.3M8.4 13.3l7.2 4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m6-6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2" fill="currentColor"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2" fill="currentColor"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5.2v13.6a1 1 0 001.5.86l11-6.8a1 1 0 000-1.72l-11-6.8A1 1 0 007 5.2z" fill="currentColor"/></symbol>
+      <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3.5 7h3.2c4.6 0 5.5 10 10.2 10h3.4m-3-3l3.2 3-3.2 3M3.5 17h3.2c1.9 0 3.2-1.6 4.5-3.4M14 8.4c1-1 2-1.4 3.2-1.4h3.1m-3-3l3.2 3-3.2 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.5l2.3 6.8 7.2 2.7-7.2 2.7L12 21.5l-2.3-6.8L2.5 12l7.2-2.7L12 2.5z" fill="currentColor"/></symbol>
+    </defs>
+  </svg>
+
+  <div id="app" data-screen="home">
+    <canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+    <!-- ══════════════ 首页 ══════════════ -->
+    <section class="screen home-screen is-active" id="screen-home" data-screen="home">
+      <header class="topbar home-topbar">
+        <div class="brand" aria-label="SPIN 11 旋球十一">
+          <span class="brand-ball"></span>
+          <span class="brand-word">SPIN<span>11</span></span>
+          <span class="brand-cn">旋球十一</span>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn js-sound" id="btnSound" type="button" aria-label="切换声音"><svg class="ic"><use href="#i-sound"></use></svg></button>
+          <button class="icon-btn" id="btnShare" type="button" aria-label="分享给微信好友"><svg class="ic"><use href="#i-share"></use></svg></button>
+        </div>
+      </header>
+
+      <div class="home-main">
+        <div class="hero-head">
+          <div class="eyebrow"><span class="live-dot"></span> WTT TOP 10 <i>·</i> 11 分制</div>
+          <h1>旋出你的<br><span class="accent">制胜分</span><span class="title-dot">.</span></h1>
+          <p>抽一位世界前十，站上球台。发球、抢攻、相持——用旋转拿下第 11 分。</p>
+        </div>
+
+        <div class="hero-stage" id="heroStage">
+          <canvas id="heroCanvas" aria-label="标准乒乓球台动态插画"></canvas>
+          <div class="hero-spec" aria-label="标准球台：长 2.74 米，宽 1.525 米，网高 15.25 厘米"><span>标准球台 <b>2.74 × 1.525 m</b></span><i></i><span>网高 <b>15.25 cm</b></span></div>
+          <button class="ur-teaser" id="btnUrTeaser" type="button" aria-label="查看唯一 UR 王楚钦">
+            <span class="ur-teaser-tag">UR</span>
+            <span class="ur-teaser-copy"><small>全图鉴唯一 UR</small><strong>王楚钦 · 点击迎战</strong></span>
+            <span class="ur-teaser-arrow">→</span>
+          </button>
+          <div class="hero-stats">
+            <div><b>20</b><small>位世界前十</small></div>
+            <div><b>4</b><small>种旋转发球</small></div>
+            <div><b>11</b><small>分一局定胜</small></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="home-dock">
+        <div class="difficulty-row">
+          <span class="field-label">对局难度</span>
+          <div class="seg" id="diffSeg" role="radiogroup" aria-label="对局难度">
+            <button type="button" data-diff="0" role="radio" aria-checked="false">休闲</button>
+            <button type="button" data-diff="1" class="active" role="radio" aria-checked="true">标准</button>
+            <button type="button" data-diff="2" role="radio" aria-checked="false">传奇</button>
+          </div>
+        </div>
+        <p class="diff-desc" id="diffDesc">接近真实对抗，推荐第一次游玩。</p>
+
+        <button class="btn btn-primary btn-hero" id="btnDraw" type="button">
+          <span class="btn-badge"><svg class="ic"><use href="#i-shuffle"></use></svg></span>
+          <span class="btn-copy"><strong>抽卡开赛</strong><small>抽三张 · 翻一张 · 立即开打</small></span>
+          <svg class="ic btn-arrow-ic"><use href="#i-arrow"></use></svg>
+        </button>
+
+        <div class="home-links">
+          <button type="button" class="link-btn" id="btnRoster"><span>对战图鉴</span><em>20</em></button>
+          <span class="link-sep"></span>
+          <button type="button" class="link-btn" id="btnHow">玩法说明</button>
+        </div>
+        <div class="career-line" id="careerLine">20 位对手已就位，等你来抽。</div>
+      </div>
+
+      <footer class="home-foot">
+        <span>排名口径 WTT 2026 第 51 周</span>
+        <span class="foot-dot"></span>
+        <span>单文件 · 微信内直接打开</span>
+      </footer>
+    </section>
+
+    <!-- ══════════════ 开局抽卡 ══════════════ -->
+    <section class="screen draw-screen" id="screen-draw" data-screen="draw" aria-hidden="true">
+      <header class="topbar">
+        <button class="icon-btn" id="btnDrawBack" type="button" aria-label="返回首页"><svg class="ic"><use href="#i-back"></use></svg></button>
+        <div class="topbar-title">开局抽卡 <small>DRAW</small></div>
+        <div class="top-actions">
+          <button class="icon-btn js-sound" type="button" aria-label="切换声音"><svg class="ic"><use href="#i-sound"></use></svg></button>
+        </div>
+      </header>
+
+      <div class="draw-copy">
+        <div class="eyebrow">DRAW YOUR OPPONENT</div>
+        <h2>三张卡，<br>抽一位对手<span class="accent">.</span></h2>
+        <p>牌堆里是 WTT 男女单打世界前十。翻牌即战，唯一 <b>UR 王楚钦</b> 等你抽中。</p>
+      </div>
+
+      <div class="draw-stage">
+        <div class="draw-glow" aria-hidden="true"></div>
+        <div class="deck" id="deck">
+          <button class="draw-card" type="button" data-index="0" aria-label="翻开左边第一张卡"><span class="card-inner"><span class="card-back"></span><span class="card-front"></span></span></button>
+          <button class="draw-card" type="button" data-index="1" aria-label="翻开中间第二张卡"><span class="card-inner"><span class="card-back"></span><span class="card-front"></span></span></button>
+          <button class="draw-card" type="button" data-index="2" aria-label="翻开右边第三张卡"><span class="card-inner"><span class="card-back"></span><span class="card-front"></span></span></button>
+        </div>
+      </div>
+
+      <div class="draw-result-wrap">
+        <div class="draw-placeholder" id="drawPlaceholder">
+          <span class="tap-orbit"><i></i></span>
+          <div><strong>点一张卡，翻出你的对手</strong><small>三张牌已洗好 · 选哪张全凭手感</small></div>
+        </div>
+        <div class="draw-result" id="drawResultBody" hidden aria-live="polite"></div>
+      </div>
+
+      <div class="draw-actions">
+        <button class="btn btn-primary btn-fight" id="btnFight" type="button" disabled>
+          <span class="btn-copy"><strong>先抽一张卡</strong><small>FLIP TO REVEAL</small></span>
+          <svg class="ic btn-arrow-ic"><use href="#i-arrow"></use></svg>
+        </button>
+        <button class="text-btn" id="btnRedraw" type="button" hidden>换一批卡，重新抽 <span>↻</span></button>
+      </div>
+      <footer class="screen-foot">每张卡抽中 UR 的概率为 4.5% · 抽中即战</footer>
+    </section>
+
+    <!-- ══════════════ 对战图鉴 ══════════════ -->
+    <section class="screen roster-screen" id="screen-roster" data-screen="roster" aria-hidden="true">
+      <header class="topbar">
+        <button class="icon-btn" id="btnRosterBack" type="button" aria-label="返回首页"><svg class="ic"><use href="#i-back"></use></svg></button>
+        <div class="topbar-title">对战图鉴 <small>TOP 10</small></div>
+        <div class="top-actions">
+          <button class="icon-btn js-sound" type="button" aria-label="切换声音"><svg class="ic"><use href="#i-sound"></use></svg></button>
+        </div>
+      </header>
+
+      <div class="roster-head">
+        <div class="eyebrow">PICK YOUR RIVAL</div>
+        <h2>世界前十，<span class="accent">任你挑。</span></h2>
+        <p>点击卡片查看打法。选中 <b>王楚钦</b>，触发专属 UR 登场特效。</p>
+      </div>
+
+      <div class="roster-tabs">
+        <div class="seg seg-wide" id="rosterTabs" role="tablist" aria-label="选择男单或女单">
+          <button type="button" class="active" data-gender="M" role="tab" aria-selected="true">男单 TOP 10</button>
+          <button type="button" data-gender="F" role="tab" aria-selected="false">女单 TOP 10</button>
+        </div>
+        <button class="ur-shortcut" id="btnRosterUR" type="button"><i></i> UR 王楚钦</button>
+      </div>
+
+      <div class="roster-scroll" id="rosterScroll">
+        <div class="roster-grid" id="rosterGrid"></div>
+        <button class="roster-ur-banner" id="rosterUrBanner" type="button" aria-label="查看唯一 UR 王楚钦并触发登场特效">
+          <span class="rub-holo" aria-hidden="true"></span>
+          <span class="rub-badge">UR</span>
+          <span class="rub-copy"><small>全图鉴唯一 · ULTRA RARE</small><strong>王楚钦 <i>左手强势进攻</i></strong><em>点击触发专属 UR 登场秀</em></span>
+          <span class="rub-arrow">→</span>
+        </button>
+        <p class="roster-note">排名与积分：WTT 世界乒联 2026 第 51 周（12 月 14 日更新）。“打法 / 评分”为本作玩法设定。</p>
+      </div>
+
+      <div class="roster-dock" id="rosterDock">
+        <div class="rd-avatar" id="rdAvatar">松</div>
+        <div class="rd-copy">
+          <div class="rd-meta"><span id="rdRarity" class="rarity-tag">SSR</span><span id="rdMeta">男单 #1 · JPN · 7680 分</span></div>
+          <strong id="rdName">松岛辉空</strong>
+          <p id="rdStyle">左手 · 旋转掌控</p>
+        </div>
+        <button class="btn btn-primary btn-challenge" id="btnChallenge" type="button"><span>挑战</span><svg class="ic"><use href="#i-arrow"></use></svg></button>
+      </div>
+    </section>
+
+    <!-- ══════════════ 比赛 ══════════════ -->
+    <section class="screen game-screen" id="screen-game" data-screen="game" aria-hidden="true">
+      <canvas id="gameCanvas" aria-label="乒乓球比赛画面"></canvas>
+
+      <div class="game-top" id="gameTop">
+        <div class="game-toolbar">
+          <button class="icon-btn icon-btn-sm" id="btnGamePause" type="button" aria-label="暂停比赛"><svg class="ic"><use href="#i-pause"></use></svg></button>
+          <div class="game-label"><span></span>EXHIBITION <i>·</i> 11 分制</div>
+          <button class="icon-btn icon-btn-sm js-sound" type="button" aria-label="切换声音"><svg class="ic"><use href="#i-sound"></use></svg></button>
+        </div>
+        <div class="scoreboard">
+          <div class="score-side ai">
+            <span class="score-rank" id="gameAiRank">#02</span>
+            <div class="score-who"><small id="gameAiCountry">CHN · 2号种子</small><strong id="gameAiName">王楚钦</strong></div>
+            <span class="score-num" id="scoreAi">0</span>
+          </div>
+          <div class="score-mid">
+            <span class="serve-pill" id="servePill"><i></i><span>你的发球</span></span>
+            <small id="matchRoundLabel">11分制 · 净胜2分</small>
+          </div>
+          <div class="score-side you">
+            <span class="score-num" id="scorePlayer">0</span>
+            <div class="score-who"><small>PLAYER</small><strong>你</strong></div>
+            <span class="score-rank you">YOU</span>
+          </div>
+        </div>
+        <div class="game-status">
+          <span class="status-turn" id="turnChip">准备发球</span>
+          <span class="status-rally" id="rallyChip">回合 0 拍</span>
+          <span class="status-matchpoint" id="gamePointChip" hidden>局点</span>
+        </div>
+      </div>
+
+      <div class="callout" id="callout" aria-live="polite"><strong></strong><small></small></div>
+
+      <div class="game-bottom" id="gameBottom">
+        <div class="advice-bar">
+          <span class="advice-lamp" id="adviceLamp"></span>
+          <span class="advice-text" id="shotHint">你的发球 · 选一种旋转</span>
+          <span class="advice-badge" id="spinTag"></span>
+        </div>
+        <div class="shot-pad" id="shotPad">
+          <button class="shot-btn" type="button" data-shot="drive"><span class="sb-glyph">快</span><span class="sb-text"><strong>快攻</strong><small>DRIVE</small></span></button>
+          <button class="shot-btn" type="button" data-shot="loop"><span class="sb-glyph">上</span><span class="sb-text"><strong>上旋</strong><small>TOPSPIN</small></span></button>
+          <button class="shot-btn" type="button" data-shot="chop"><span class="sb-glyph">下</span><span class="sb-text"><strong>下旋</strong><small>BACKSPIN</small></span></button>
+          <button class="shot-btn" type="button" data-shot="left"><span class="sb-glyph">左</span><span class="sb-text"><strong>左侧旋</strong><small>LEFT SPIN</small></span></button>
+          <button class="shot-btn" type="button" data-shot="right"><span class="sb-glyph">右</span><span class="sb-text"><strong>右侧旋</strong><small>RIGHT SPIN</small></span></button>
+        </div>
+        <div class="game-tip"><span id="gameTip">拖动赛场可微调站位</span><span class="tip-sep"></span><span id="bufferTip">接球可提前预点球路</span></div>
+      </div>
+
+      <!-- 暂停 -->
+      <div class="overlay pause-overlay" id="pauseModal" hidden>
+        <div class="modal-card pause-card" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+          <div class="eyebrow">TIMEOUT</div>
+          <h3 id="pauseTitle">比赛暂停</h3>
+          <p id="pauseScoreLine">王楚钦 0 : 0 你</p>
+          <div class="pause-actions">
+            <button class="btn btn-primary" id="btnResume" type="button">继续比赛 <svg class="ic"><use href="#i-play"></use></svg></button>
+            <button class="btn btn-ghost" id="btnRestart" type="button">重开本局</button>
+            <button class="text-btn" id="btnQuitMatch" type="button">退出比赛，返回首页</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 赛果 -->
+      <div class="match-result" id="matchResult" hidden>
+        <div class="mr-glow" id="mrGlow"></div>
+        <div class="mr-card" role="dialog" aria-modal="true" aria-labelledby="mrTitle">
+          <div class="mr-rarity" id="mrRarity">UR</div>
+          <div class="eyebrow" id="mrEyebrow">MATCH COMPLETE</div>
+          <h2 class="mr-title" id="mrTitle">胜利</h2>
+          <p class="mr-sub" id="mrSub">漂亮！拿下赛点。</p>
+          <div class="mr-score">
+            <div class="mr-player ai"><small id="mrAiName">王楚钦</small><b id="mrAiScore">9</b></div>
+            <i>:</i>
+            <div class="mr-player you"><small>你</small><b id="mrPlayerScore">11</b></div>
+          </div>
+          <div class="mr-stats">
+            <div><b id="msLongest">0</b><small>最长回合</small></div>
+            <div><b id="msWinners">0</b><small>制胜分</small></div>
+            <div><b id="msErrors">0</b><small>主动失误</small></div>
+            <div><b id="msPoints">0</b><small>总得分</small></div>
+          </div>
+          <div class="mr-actions">
+            <button class="btn btn-primary" id="btnRematch" type="button">再战一场 <svg class="ic"><use href="#i-arrow"></use></svg></button>
+            <div class="mr-sub-actions">
+              <button class="btn btn-ghost btn-sm" id="btnMatchDraw" type="button">重新抽卡</button>
+              <button class="btn btn-ghost btn-sm" id="btnResultShare" type="button">分享战绩</button>
+              <button class="btn btn-ghost btn-sm" id="btnMatchHome" type="button">返回首页</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ 玩法说明 ══════════════ -->
+    <div class="overlay modal" id="howModal" hidden>
+      <div class="modal-card sheet-card" role="dialog" aria-modal="true" aria-labelledby="howTitle">
+        <button class="icon-btn modal-close" id="btnHowClose" type="button" aria-label="关闭玩法说明"><svg class="ic"><use href="#i-close"></use></svg></button>
+        <div class="eyebrow">HOW TO PLAY</div>
+        <h3 id="howTitle">三分钟上手，<span class="accent">十一分见真章。</span></h3>
+        <div class="how-tabs" id="howTabs">
+          <button type="button" class="active" data-how="control">操作</button>
+          <button type="button" data-how="spin">旋转</button>
+          <button type="button" data-how="rules">规则</button>
+        </div>
+        <div class="how-panel" id="howPanel"></div>
+        <button class="btn btn-primary btn-block" id="btnHowDone" type="button">看懂了，去抽卡</button>
+      </div>
+    </div>
+
+    <!-- ══════════════ 分享引导 ══════════════ -->
+    <div class="overlay modal" id="shareModal" hidden>
+      <div class="modal-card share-card" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+        <button class="icon-btn modal-close" id="btnShareClose" type="button" aria-label="关闭分享引导"><svg class="ic"><use href="#i-close"></use></svg></button>
+        <div class="share-arrow" id="shareArrow" aria-hidden="true">↗</div>
+        <div class="eyebrow">SHARE &amp; PLAY</div>
+        <h3 id="shareTitle">发给微信好友，<br><span class="accent">拉 TA 上台开打。</span></h3>
+        <p id="shareText">在微信里打开本页面，点击右上角「···」，选择「发送给朋友」即可。好友点开链接就能直接玩。</p>
+        <div class="share-box">
+          <code id="shareUrl">当前页面链接</code>
+          <button class="btn btn-primary btn-sm" id="btnCopyLink" type="button">复制链接</button>
+        </div>
+        <button class="text-btn" id="btnUseShare" type="button" hidden>调用系统分享</button>
+      </div>
+    </div>
+
+    <!-- UR 登场秀 -->
+    <div class="ur-showcase" id="urShowcase" hidden role="dialog" aria-modal="true" aria-label="UR 王楚钦登场">
+      <div class="ur-arena"></div>
+      <div class="ur-rays"></div>
+      <div class="ur-scan"></div>
+      <div class="ur-big" aria-hidden="true">UR</div>
+      <div class="ur-rings" aria-hidden="true"><i></i><i></i><i></i></div>
+      <canvas id="urSpark" aria-hidden="true"></canvas>
+      <div class="ur-content">
+        <div class="ur-kicker"><span></span> UNIQUE ULTRA RARE · 唯一 UR <span></span></div>
+        <div class="ur-card-wrap">
+          <div class="ur-front-card" id="urFrontCard">
+            <div class="uf-shine"></div>
+            <div class="uf-top"><b>UR</b><span id="urRank">#02</span></div>
+            <div class="uf-mark" id="urMark">钦</div>
+            <div class="uf-bottom"><strong id="urName">王楚钦</strong><small id="urEn">WANG CHUQIN · CHN</small></div>
+          </div>
+        </div>
+        <div class="ur-title-line"><span class="ur-title-rule"></span><b>世界前十 · 王牌登场</b><span class="ur-title-rule"></span></div>
+        <h2 class="ur-name" id="urBigName">王楚钦</h2>
+        <p class="ur-meta" id="urMeta">男单世界第 2 · 左手 · 强势进攻</p>
+        <div class="ur-cta">点击任意处继续 <i>→</i></div>
+      </div>
+      <div class="ur-announce" id="urAnnounce" aria-live="assertive"></div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="rotate-hint" id="rotateHint"><span>↻</span> 横竖屏都好玩，竖屏体验更佳</div>
+  </div>
+
+  <noscript><div class="noscript">请开启 JavaScript 后再进入球馆。</div></noscript>
+
+  <script>
+/*__DATA__*/
+  </script>
+  <script>
+/*__ENGINE__*/
+  </script>
+  <script>
+/*__RENDERER__*/
+  </script>
+  <script>
+/*__APP__*/
+  </script>
+</body>
+</html>
