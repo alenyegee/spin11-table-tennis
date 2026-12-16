@@ -24,6 +24,12 @@
   };
   const SHOT_KEYS = ['drive', 'loop', 'chop', 'left', 'right'];
   const SPIN_KEYS = ['loop', 'chop', 'left', 'right'];
+  const SKILLS = {
+    wang: { key: 'wang', name: '王之爆冲', mode: 'rally', chance: 0.75, blockVsWang: true },
+    jiang: { key: 'jiang', name: '将军拔剑', mode: 'rally', chance: 0.55, blockVsWang: false },
+    hide: { key: 'hide', name: '遮挡发球', mode: 'serve', chance: 0.60, blockVsWang: true }
+  };
+  const SKILL_KEYS = ['wang', 'jiang', 'hide'];
   const SERVE_SPIN = {
     loop: { top: 138, side: 0 },
     chop: { top: -150, side: 0 },
@@ -303,6 +309,7 @@
       this.lastLanding = null;
       this.incomingSpin = null;
       this.matchWinner = null;
+      this.skills = { wang: { used: false }, jiang: { used: false }, hide: { used: false } };
       this.stats = {
         points: 0, playerPoints: 0, aiPoints: 0, longestRally: 0,
         playerWinners: 0, aiWinners: 0, playerErrors: 0, aiErrors: 0,
@@ -362,6 +369,76 @@
 
     nudgePlayer(dx) {
       this.player.x = clamp(this.player.x + dx, -0.60, 0.60);
+    }
+
+    // 玩家技能：每场每个技能各限一次；“班门弄斧”规则只在面对王楚钦时生效。
+    isSkillBlocked(key) {
+      const cfg = SKILLS[key];
+      return !!(cfg && cfg.blockVsWang && this.opponent && this.opponent.id === 'wangcq');
+    }
+
+    canUseSkill(key) {
+      const cfg = SKILLS[key];
+      if (!cfg) return false;
+      if (this.isSkillBlocked(key)) return false;
+      if (this.skills[key].used) return false;
+      if (this.phase === 'match_over') return false;
+      if (cfg.mode === 'serve') return this.phase === 'serve_wait' && this.server === 'player';
+      return this.phase === 'rally' && !!this.ball && !this.ball.dead && this.ball.lastHit === 'ai';
+    }
+
+    useSkill(key) {
+      const cfg = SKILLS[key];
+      if (!cfg) return { ok: false, reason: 'unknown' };
+      if (this.isSkillBlocked(key)) return { ok: false, reason: 'blocked' };
+      if (this.skills[key].used) return { ok: false, reason: 'used' };
+      if (!this.canUseSkill(key)) return { ok: false, reason: 'not_now' };
+      const rng = this.rng;
+      const roll = rng();
+      const success = roll < cfg.chance;
+      this.skills[key].used = true;
+      this.pendingShot = null;
+      this.pendingTime = 0;
+
+      if (key === 'hide') {
+        if (success) {
+          this.emit('skill', { key: key, name: cfg.name, by: 'player', success: true, outcome: 'score' });
+          this.awardPoint('player', 'skill_ace');
+          return { ok: true, key: key, success: true, outcome: 'score' };
+        }
+        // 未直接得分：对手识破，接回普通发球，回合继续。
+        this.emit('skill', { key: key, name: cfg.name, by: 'player', success: false, outcome: 'continue' });
+        this.servePlayer('loop');
+        return { ok: true, key: key, success: false, outcome: 'continue' };
+      }
+
+      if (key === 'wang') {
+        if (this.ball) this.ball.lastHit = 'player';
+        if (success) {
+          this.emit('skill', { key: key, name: cfg.name, by: 'player', success: true, outcome: 'score' });
+          if (this.ball) { this.ball.vx = 3.2; this.ball.vy = 11.5; this.ball.vz = 0.7; }
+          this.awardPoint('player', 'skill_blast');
+          return { ok: true, key: key, success: true, outcome: 'score' };
+        }
+        if (this.ball) { this.ball.lastError = 'out'; }
+        this.emit('skill', { key: key, name: cfg.name, by: 'player', success: false, outcome: 'out' });
+        this.awardPoint('ai', 'skill_blast_out');
+        return { ok: true, key: key, success: false, outcome: 'out' };
+      }
+
+      // 将军拔剑：55% 直接得分；未命中时被对手防回，回合继续（不会直接送分）。
+      if (success) {
+        this.emit('skill', { key: key, name: cfg.name, by: 'player', success: true, outcome: 'score' });
+        if (this.ball) { this.ball.vx = 2.4; this.ball.vy = 10.2; this.ball.vz = 0.55; }
+        this.awardPoint('player', 'skill_sword');
+        return { ok: true, key: key, success: true, outcome: 'score' };
+      }
+      this.emit('skill', { key: key, name: cfg.name, by: 'player', success: false, outcome: 'continue' });
+      const sideAim = this.ai.x >= 0 ? -1 : 1;
+      const tx = sideAim * (0.32 + rng() * 0.24);
+      const ty = 0.56 + rng() * 0.24;
+      this.executeShot('player', 'loop', tx, ty, 0.66, null);
+      return { ok: true, key: key, success: false, outcome: 'continue' };
     }
 
     // 玩家发球：type 为上旋/下旋/左侧旋/右侧旋对应的击球类型（loop / chop / left / right）
@@ -625,9 +702,11 @@
       if (winner === 'player') this.stats.playerPoints++; else this.stats.aiPoints++;
       this.stats.longestRally = Math.max(this.stats.longestRally, this.rallyHits);
       this.totalHits += this.rallyHits;
-      if (winner === 'player' && lastHitter === 'ai') this.stats.playerWinners++;
+      const skillScore = reason === 'skill_ace' || reason === 'skill_blast' || reason === 'skill_sword';
+      if (winner === 'player' && (lastHitter === 'ai' || skillScore)) this.stats.playerWinners++;
       if (winner === 'ai' && lastHitter === 'ai') this.stats.aiWinners++;
       if (winner === 'player' && lastHitter === 'player' && this.rallyHits <= 1) this.stats.aces++;
+      if (winner === 'player' && reason === 'skill_ace') this.stats.aces++;
       if (winner === 'ai' && lastHitter === 'player') this.stats.playerErrors++;
       if (winner === 'player' && lastHitter === 'ai' && b && b.lastError) this.stats.aiErrors++;
       if (this.scores.player >= 10 && this.scores.ai >= 10) this.stats.deuce = true;
@@ -888,7 +967,7 @@
 
   const API = {
     createMatch: createMatch, Match: Match, K: K, SHOTS: SHOTS, SHOT_KEYS: SHOT_KEYS,
-    SPIN_KEYS: SPIN_KEYS, SERVE_SPIN: SERVE_SPIN, STYLE_WEIGHTS: STYLE_WEIGHTS,
+    SPIN_KEYS: SPIN_KEYS, SKILLS: SKILLS, SKILL_KEYS: SKILL_KEYS, SERVE_SPIN: SERVE_SPIN, STYLE_WEIGHTS: STYLE_WEIGHTS,
     // 测试与可视化辅助
     _physics: { accel, stepFree, solveLaunch, pathInfo, makeShot, simulateServe, buildServe, bounceOnTable, integrateFree }
   };

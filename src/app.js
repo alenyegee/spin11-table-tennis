@@ -147,6 +147,23 @@
       } else if (name === 'lose') {
         notes = [392, 349.23, 293.66, 220];
         for (i = 0; i < notes.length; i++) this.tone(notes[i], 0.3, 'sine', 0.052, null, i * 0.16);
+      } else if (name === 'skillWang') {
+        this.noise(0.34, 0.09, 820, 0.7);
+        this.tone(98, 0.55, 'sawtooth', 0.065, 48);
+        this.tone(250, 0.38, 'triangle', 0.055, 980);
+        this.noise(0.5, 0.045, 5200, 0.8, 0.15);
+      } else if (name === 'skillSword') {
+        this.tone(1480, 0.32, 'triangle', 0.052, 2350);
+        this.tone(880, 0.2, 'sine', 0.048, 1320);
+        this.noise(0.28, 0.038, 5200, 1.2);
+        this.tone(210, 0.24, 'sine', 0.035, 105);
+      } else if (name === 'skillHide') {
+        this.noise(0.22, 0.048, 900, 1.0);
+        this.tone(360, 0.18, 'sine', 0.052, 720);
+        this.tone(720, 0.2, 'triangle', 0.03, 1180, 0.12);
+      } else if (name === 'skillFail') {
+        this.noise(0.15, 0.045, 520, 0.7);
+        this.tone(360, 0.22, 'sine', 0.05, 175);
       } else if (name === 'whoosh') {
         this.noise(0.34, 0.04, 700, 0.7, 0, 'highpass');
         this.tone(250, 0.28, 'sine', 0.035, 820);
@@ -378,7 +395,7 @@
         '<div class="how-item"><span class="how-icon">发</span><div><strong>你发球：选一种旋转</strong><small>上旋 / 下旋 / 左侧旋 / 右侧旋。点击立即发出，球须先落己方台面，再落对方台面。</small></div></div>' +
         '<div class="how-item"><span class="how-icon cyan">接</span><div><strong>接球：提前点球路</strong><small>发球飞行时就可以点「快攻 / 上旋 / 下旋 / 左侧旋 / 右侧旋」。来球落台后到击球线，自动用你预点的球路回击。</small></div></div>' +
         '<div class="how-item"><span class="how-icon pink">移</span><div><strong>左右拖动：微调站位</strong><small>手指在球场上左右滑动，或按键盘 ← →，可以临时挪动站位；松手后会自动继续跟球。</small></div></div>' +
-        '<div class="how-item"><span class="how-icon orange">键</span><div><strong>键盘也顺手</strong><small>1 快攻 · 2 上旋 · 3 下旋 · 4 左侧旋 · 5 右侧旋 · P 暂停。接球时按早不按晚，预点会被记住。</small></div></div>' +
+        '<div class="how-item"><span class="how-icon orange">键</span><div><strong>键盘也顺手</strong><small>1 快攻 · 2 上旋 · 3 下旋 · 4 左侧旋 · 5 右侧旋 · Q 王之爆冲 · W 将军拔剑 · E 遮挡发球 · P 暂停。</small></div></div>' +
         '</div>' +
         '<div class="how-callout"><b>最容易下网的一种球：</b>对手回过来的是重下旋，你却用「快攻」硬怼。用「上旋」把球拉起来，或回一板「下旋」更稳。</div>';
     },
@@ -390,6 +407,16 @@
         '<div class="how-spin-row"><span class="how-icon pink">左</span><p><b>左侧旋 · 朝左拐</b> —— 球在空中向左弯曲，落台后继续向左拐，专门撕开对手站位。</p></div>' +
         '<div class="how-spin-row"><span class="how-icon orange">右</span><p><b>右侧旋 · 朝右拐</b> —— 与左侧旋相反，向右弯曲。连续左右侧旋，对手最容易顾此失彼。</p></div>' +
         '<div class="how-callout"><b>口诀：</b>下旋来球 → 上旋拉起 / 回搓；上旋来球 → 上旋对拉 / 侧旋变线；不转球 → 快攻偷分。</div>';
+    },
+    skill: function () {
+      return '<p class="how-lead">每场你有三个技能，各自<b>限用一次</b>，不占用球路次数。技能栏位于回球按钮上方，亮起底边表示当前可以使用。</p>' +
+        '<div class="how-grid">' +
+        '<div class="how-item"><span class="how-icon orange">爆</span><div><strong>王之爆冲 · 相持中可用（Q）</strong><small>75% 概率直接得分；25% 概率球飞出界外、对手得分。每场限 1 次。</small></div></div>' +
+        '<div class="how-item"><span class="how-icon pink">剑</span><div><strong>将军拔剑 · 相持中可用（W）</strong><small>55% 概率直接得分；未命中时被对手防回，回合继续。每场限 1 次。</small></div></div>' +
+        '<div class="how-item"><span class="how-icon cyan">遮</span><div><strong>遮挡发球 · 仅自己发球时可用（E）</strong><small>60% 概率直接得分；被识破时对手接回发球，回合继续。每场限 1 次。</small></div></div>' +
+        '<div class="how-item"><span class="how-icon">禁</span><div><strong>面对王楚钦的特别规则</strong><small>「王之爆冲」和「遮挡发球」会被替换成「班门弄斧」，无任何效果、不消耗次数；「将军拔剑」仍可正常使用。</small></div></div>' +
+        '</div>' +
+        '<div class="how-callout"><b>使用时机：</b>相持技能要等对手把球打回来（球在你这一边）才能使用；遮挡发球只在自己的发球轮可用。灰色代表当前不可用或已用完。</div>';
     },
     rules: function () {
       return '<p class="how-lead">11 分制，单局定胜负。<b>先到 11 分且领先 2 分</b>的一方获胜；10 平之后必须净胜 2 分。</p>' +
@@ -531,6 +558,10 @@
   }
   function describePoint(e, m) {
     var w = e.winner, lh = e.lastHitter, err = m.ball && m.ball.lastError;
+    if (e.reason === 'skill_blast') return ['王之爆冲！', '气势如虹，直接得分！'];
+    if (e.reason === 'skill_sword') return ['将军拔剑！', '一剑封喉，直接得分！'];
+    if (e.reason === 'skill_ace') return ['遮挡发球！', '对手判断失误，直接得分！'];
+    if (e.reason === 'skill_blast_out') return ['出界了！', '王之爆冲飞出界外，对手得分。'];
     if (w === 'player') {
       if (e.reason === 'unreturned') {
         return lh === 'player' ? ['漂亮！', '对手没接到，你拿下这一分。'] : ['得分！', '对手回球出界，你得分。'];
@@ -549,12 +580,34 @@
   function handlePointEvent(e) {
     var m = state.match; if (!m) return;
     updateScoreUI(m);
+    var isSkill = /^skill_/.test(e.reason);
     var d = describePoint(e, m), title = d[0], sub = d[1], tone = e.winner === 'player' ? '' : 'bad';
-    if (e.scores.player === 10 && e.scores.ai === 10) { title = '10 平！'; sub = '每分轮换发球 · 净胜 2 分者胜'; tone = 'gold'; }
-    else if (e.gamePoint === 'player') { title = '局点！'; sub = e.winner === 'player' ? '再得 1 分，就能拿下这一局。' : '顶住这一分，把局点握在自己手里。'; tone = 'gold'; }
-    else if (e.gamePoint === 'ai') { title = '对手局点'; sub = '这一分必须拿下！'; tone = 'bad'; }
-    showCallout(title, sub, tone, 1120);
-    Sound.play('score', { winner: e.winner });
+    if (isSkill) {
+      tone = e.reason === 'skill_blast_out' ? 'bad huge' : 'gold huge';
+    } else {
+      if (e.scores.player === 10 && e.scores.ai === 10) { title = '10 平！'; sub = '每分轮换发球 · 净胜 2 分者胜'; tone = 'gold'; }
+      else if (e.gamePoint === 'player') { title = '局点！'; sub = e.winner === 'player' ? '再得 1 分，就能拿下这一局。' : '顶住这一分，把局点握在自己手里。'; tone = 'gold'; }
+      else if (e.gamePoint === 'ai') { title = '对手局点'; sub = '这一分必须拿下！'; tone = 'bad'; }
+      Sound.play('score', { winner: e.winner });
+    }
+    showCallout(title, sub, tone, isSkill ? 1250 : 1120);
+  }
+  function handleSkillEvent(e) {
+    if (e.success) {
+      if (e.key === 'hide') Sound.play('skillHide');
+      else if (e.key === 'wang') Sound.play('skillWang');
+      else Sound.play('skillSword');
+      return;
+    }
+    if (e.key === 'jiang') {
+      Sound.play('skillFail');
+      showCallout('被防回来了！', '将军拔剑没有直接得分，回合继续。', 'bad', 1080);
+    } else if (e.key === 'hide') {
+      Sound.play('skillFail');
+      showCallout('被识破了！', '遮挡发球没有直接得分，对手接回来了。', 'bad', 1080);
+    } else if (e.key === 'wang') {
+      Sound.play('skillFail');
+    }
   }
   function handleMatchOver(e) {
     var m = state.match; if (!m || state.matchOverShown) return;
@@ -601,6 +654,7 @@
       else if (e.type === 'bounce') { Sound.play('bounce'); }
       else if (e.type === 'net') { Sound.play('net'); }
       else if (e.type === 'let') { showCallout('擦网！', '发球擦网后仍合法落台 · 重发，不计分', 'gold', 900); Sound.play('net'); }
+      else if (e.type === 'skill') { handleSkillEvent(e); }
       else if (e.type === 'point') { handlePointEvent(e); }
       else if (e.type === 'matchOver') { handleMatchOver(e); }
       else if (e.type === 'bufferExpired') { /* 预点过期，不打扰玩家 */ }
@@ -617,6 +671,13 @@
     } else if (res.reason === 'not_now' && m.phase === 'let_wait') {
       // 等重发，不反馈
     }
+  }
+  function pressSkill(key) {
+    var m = state.match; if (!m || state.screen !== 'game' || state.paused || state.matchOverShown) return;
+    Sound.ensure();
+    var res = m.useSkill(key);
+    if (!res.ok) return;
+    // 技能触发的声音、提示与得分由引擎事件统一处理。
   }
   function updateGameUI(dt) {
     var m = state.match; if (!m) return;
@@ -662,6 +723,34 @@
       btn.classList.toggle('recommend', rec);
       btn.classList.toggle('risky', risky);
       btn.classList.toggle('buffered', !!buffered && m.pendingShot === shot);
+    });
+
+    // 技能栏：每场各一次；面对王楚钦时“王之爆冲 / 遮挡发球”变成无效果的“班门弄斧”。
+    var oppWang = m.opponent && m.opponent.id === 'wangcq';
+    $$('.skill-btn').forEach(function (btn) {
+      var key = btn.dataset.skill, cfg = E.SKILLS[key];
+      if (!cfg) return;
+      var icon = $('.skill-icon', btn), strong = $('.skill-copy strong', btn), small = $('.skill-copy small', btn), count = $('.skill-count', btn);
+      var blocked = oppWang && cfg.blockVsWang;
+      var used = !!(m.skills[key] && m.skills[key].used);
+      var usable = m.canUseSkill(key);
+      if (blocked) {
+        setText(icon, '斧'); setText(strong, '班门弄斧'); setText(small, '无任何效果');
+        count.hidden = true; btn.disabled = true;
+        btn.classList.add('is-blocked'); btn.classList.remove('is-ready', 'is-used');
+        btn.setAttribute('aria-label', '班门弄斧，面对王楚钦时无任何效果');
+      } else {
+        count.hidden = false;
+        setText(icon, key === 'wang' ? '爆' : key === 'jiang' ? '剑' : '遮');
+        setText(strong, cfg.name);
+        setText(small, used ? '已使用' : (Math.round(cfg.chance * 100) + '% 直接得分'));
+        setText(count, used ? '0' : '1');
+        btn.disabled = !usable;
+        btn.classList.remove('is-blocked');
+        btn.classList.toggle('is-used', used);
+        btn.classList.toggle('is-ready', usable);
+        btn.setAttribute('aria-label', cfg.name + '，' + (used ? '已使用' : (Math.round(cfg.chance * 100) + '% 直接得分')) + '，每场限用一次');
+      }
     });
 
     var text = adv.text, badge = '', badgeCls = '', lampCls = '';
@@ -793,6 +882,13 @@
       });
       btn.addEventListener('click', function (e) { if (e.detail === 0) pressShot(btn.dataset.shot); });
     });
+    $$('.skill-btn').forEach(function (btn) {
+      btn.addEventListener('pointerdown', function (e) {
+        if (btn.disabled) return;
+        e.preventDefault(); pressSkill(btn.dataset.skill);
+      });
+      btn.addEventListener('click', function (e) { if (e.detail === 0) pressSkill(btn.dataset.skill); });
+    });
     bindGameControls();
 
     // 专属登场秀点击 / Escape
@@ -816,6 +912,9 @@
       if (e.repeat) return;
       var map = { '1': 'drive', '2': 'loop', '3': 'chop', '4': 'left', '5': 'right' };
       if (map[e.key]) { e.preventDefault(); pressShot(map[e.key]); return; }
+      var skillMap = { q: 'wang', w: 'jiang', e: 'hide' };
+      var skillKey = skillMap[String(e.key).toLowerCase()];
+      if (skillKey) { e.preventDefault(); pressSkill(skillKey); return; }
       if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         var m = state.match;

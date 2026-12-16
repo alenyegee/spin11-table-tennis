@@ -1217,6 +1217,74 @@ button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
   .ps-emblem { width: 34px; height: 34px; font-size: 16px; right: -7px; top: 50%; }
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   玩家技能栏：王之爆冲 / 将军拔剑 / 遮挡发球 / 班门弄斧
+   ═══════════════════════════════════════════════════════════════ */
+.skill-pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-bottom: 6px; pointer-events: auto; }
+.skill-btn {
+  --skill-a: #ffbd59; --skill-b: #ff623f; --skill-glow: rgba(255, 134, 72, .24);
+  position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 39px;
+  padding: 4px 19px 4px 5px; border-radius: 13px; border: 1px solid rgba(184, 228, 248, .16);
+  background: linear-gradient(180deg, rgba(17, 41, 59, .96), rgba(7, 22, 35, .985)); color: #eaf5fb;
+  text-align: left; cursor: pointer; overflow: hidden; pointer-events: auto; touch-action: manipulation;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, .24), inset 0 1px rgba(255, 255, 255, .065);
+  transition: transform .1s ease, border-color .15s ease, opacity .15s ease, box-shadow .15s ease, filter .15s ease;
+  -webkit-user-select: none; user-select: none;
+}
+.skill-btn[data-skill="jiang"] { --skill-a: #70e8ff; --skill-b: #4b7dff; --skill-glow: rgba(84, 187, 255, .24); }
+.skill-btn[data-skill="hide"] { --skill-a: #e7ff8c; --skill-b: #67e4a0; --skill-glow: rgba(166, 239, 110, .22); }
+.skill-icon {
+  width: 24px; height: 24px; border-radius: 8px; flex: none; display: grid; place-items: center;
+  font-family: var(--font-ui); font-size: 11px; font-weight: 900; color: #07141c; line-height: 1;
+  background: linear-gradient(140deg, var(--skill-a), var(--skill-b));
+  box-shadow: 0 0 10px var(--skill-glow), inset 0 1px rgba(255, 255, 255, .38);
+}
+.skill-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; line-height: 1.2; pointer-events: none; }
+.skill-copy strong { font-size: 10.5px; font-weight: 800; letter-spacing: .1px; color: #edf7fc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skill-copy small { font-size: 6.8px; font-weight: 700; letter-spacing: .05px; color: #8faec1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skill-count {
+  position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+  width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 9px; line-height: 1;
+  color: #07141c; background: var(--skill-a); box-shadow: 0 0 8px var(--skill-glow); pointer-events: none;
+}
+.skill-btn.is-ready { border-color: color-mix(in srgb, var(--skill-a) 60%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--skill-a) 18%, transparent), 0 0 16px var(--skill-glow), inset 0 1px rgba(255, 255, 255, .1); }
+.skill-btn.is-ready::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: linear-gradient(90deg, transparent, var(--skill-a), transparent); box-shadow: 0 0 7px var(--skill-a); }
+.skill-btn:not(:disabled):active { transform: scale(.94); border-color: var(--skill-a); }
+.skill-btn:disabled { cursor: default; }
+.skill-btn:disabled:not(.is-blocked) { opacity: .52; filter: saturate(.62); }
+.skill-btn.is-used .skill-count { background: #708596; box-shadow: none; color: #132029; }
+.skill-btn.is-blocked {
+  --skill-a: #9ba7b0; --skill-b: #68747f; --skill-glow: rgba(165, 175, 185, .05);
+  color: #9ba9b3; opacity: .76; filter: saturate(.35);
+  background: linear-gradient(180deg, rgba(46, 53, 60, .9), rgba(23, 29, 35, .95)); border-color: rgba(176, 190, 202, .16);
+  box-shadow: inset 0 1px rgba(255, 255, 255, .04);
+}
+.skill-btn.is-blocked .skill-icon { color: #1a2229; background: linear-gradient(140deg, #a5b0b8, #687580); box-shadow: none; }
+.skill-btn.is-blocked .skill-copy strong { color: #c0cbd2; letter-spacing: .6px; }
+.skill-btn.is-blocked .skill-copy small { color: #7d8d99; }
+.skill-btn.is-blocked .skill-count { display: none; }
+
+@media (max-width: 370px) {
+  .skill-pad { gap: 4px; margin-bottom: 5px; }
+  .skill-btn { min-height: 35px; padding: 3px 14px 3px 4px; gap: 4px; border-radius: 11px; }
+  .skill-icon { width: 20px; height: 20px; border-radius: 7px; font-size: 10px; }
+  .skill-copy strong { font-size: 9.5px; }
+  .skill-copy small { font-size: 6px; }
+  .skill-count { width: 13px; height: 13px; font-size: 8px; right: 4px; }
+}
+@media (max-height: 720px) {
+  .skill-pad { margin-bottom: 4px; }
+  .skill-btn { min-height: 35px; }
+}
+@media (max-height: 610px) {
+  .skill-btn { min-height: 32px; padding: 3px 15px 3px 4px; gap: 4px; border-radius: 10px; }
+  .skill-icon { width: 19px; height: 19px; border-radius: 6px; font-size: 9.5px; }
+  .skill-copy strong { font-size: 9.5px; }
+  .skill-copy small { font-size: 6px; }
+  .skill-count { width: 13px; height: 13px; font-size: 8px; right: 4px; }
+}
+
   </style>
 </head>
 <body>
@@ -1431,6 +1499,23 @@ button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
           <span class="advice-text" id="shotHint">你的发球 · 选一种旋转</span>
           <span class="advice-badge" id="spinTag"></span>
         </div>
+        <div class="skill-pad" id="skillPad" aria-label="玩家技能">
+          <button class="skill-btn" type="button" data-skill="wang" aria-label="王之爆冲，每次比赛限用一次">
+            <span class="skill-icon">爆</span>
+            <span class="skill-copy"><strong>王之爆冲</strong><small>75% 直接得分</small></span>
+            <span class="skill-count">1</span>
+          </button>
+          <button class="skill-btn" type="button" data-skill="jiang" aria-label="将军拔剑，每次比赛限用一次">
+            <span class="skill-icon">剑</span>
+            <span class="skill-copy"><strong>将军拔剑</strong><small>55% 直接得分</small></span>
+            <span class="skill-count">1</span>
+          </button>
+          <button class="skill-btn" type="button" data-skill="hide" aria-label="遮挡发球，只有自己发球时可用，每次比赛限用一次">
+            <span class="skill-icon">遮</span>
+            <span class="skill-copy"><strong>遮挡发球</strong><small>60% 直接得分</small></span>
+            <span class="skill-count">1</span>
+          </button>
+        </div>
         <div class="shot-pad" id="shotPad">
           <button class="shot-btn" type="button" data-shot="drive"><span class="sb-glyph">快</span><span class="sb-text"><strong>快攻</strong><small>DRIVE</small></span></button>
           <button class="shot-btn" type="button" data-shot="loop"><span class="sb-glyph">上</span><span class="sb-text"><strong>上旋</strong><small>TOPSPIN</small></span></button>
@@ -1495,6 +1580,7 @@ button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
         <div class="how-tabs" id="howTabs">
           <button type="button" class="active" data-how="control">操作</button>
           <button type="button" data-how="spin">旋转</button>
+          <button type="button" data-how="skill">技能</button>
           <button type="button" data-how="rules">规则</button>
         </div>
         <div class="how-panel" id="howPanel"></div>
@@ -1818,6 +1904,12 @@ window.TTPhotos = {"sora":"data:image/webp;base64,UklGRgpwAABXRUJQVlA4WAoAAAAQAA
   };
   const SHOT_KEYS = ['drive', 'loop', 'chop', 'left', 'right'];
   const SPIN_KEYS = ['loop', 'chop', 'left', 'right'];
+  const SKILLS = {
+    wang: { key: 'wang', name: '王之爆冲', mode: 'rally', chance: 0.75, blockVsWang: true },
+    jiang: { key: 'jiang', name: '将军拔剑', mode: 'rally', chance: 0.55, blockVsWang: false },
+    hide: { key: 'hide', name: '遮挡发球', mode: 'serve', chance: 0.60, blockVsWang: true }
+  };
+  const SKILL_KEYS = ['wang', 'jiang', 'hide'];
   const SERVE_SPIN = {
     loop: { top: 138, side: 0 },
     chop: { top: -150, side: 0 },
@@ -2097,6 +2189,7 @@ window.TTPhotos = {"sora":"data:image/webp;base64,UklGRgpwAABXRUJQVlA4WAoAAAAQAA
       this.lastLanding = null;
       this.incomingSpin = null;
       this.matchWinner = null;
+      this.skills = { wang: { used: false }, jiang: { used: false }, hide: { used: false } };
       this.stats = {
         points: 0, playerPoints: 0, aiPoints: 0, longestRally: 0,
         playerWinners: 0, aiWinners: 0, playerErrors: 0, aiErrors: 0,
@@ -2156,6 +2249,76 @@ window.TTPhotos = {"sora":"data:image/webp;base64,UklGRgpwAABXRUJQVlA4WAoAAAAQAA
 
     nudgePlayer(dx) {
       this.player.x = clamp(this.player.x + dx, -0.60, 0.60);
+    }
+
+    // 玩家技能：每场每个技能各限一次；“班门弄斧”规则只在面对王楚钦时生效。
+    isSkillBlocked(key) {
+      const cfg = SKILLS[key];
+      return !!(cfg && cfg.blockVsWang && this.opponent && this.opponent.id === 'wangcq');
+    }
+
+    canUseSkill(key) {
+      const cfg = SKILLS[key];
+      if (!cfg) return false;
+      if (this.isSkillBlocked(key)) return false;
+      if (this.skills[key].used) return false;
+      if (this.phase === 'match_over') return false;
+      if (cfg.mode === 'serve') return this.phase === 'serve_wait' && this.server === 'player';
+      return this.phase === 'rally' && !!this.ball && !this.ball.dead && this.ball.lastHit === 'ai';
+    }
+
+    useSkill(key) {
+      const cfg = SKILLS[key];
+      if (!cfg) return { ok: false, reason: 'unknown' };
+      if (this.isSkillBlocked(key)) return { ok: false, reason: 'blocked' };
+      if (this.skills[key].used) return { ok: false, reason: 'used' };
+      if (!this.canUseSkill(key)) return { ok: false, reason: 'not_now' };
+      const rng = this.rng;
+      const roll = rng();
+      const success = roll < cfg.chance;
+      this.skills[key].used = true;
+      this.pendingShot = null;
+      this.pendingTime = 0;
+
+      if (key === 'hide') {
+        if (success) {
+          this.emit('skill', { key: key, name: cfg.name, by: 'player', success: true, outcome: 'score' });
+          this.awardPoint('player', 'skill_ace');
+          return { ok: true, key: key, success: true, outcome: 'score' };
+        }
+        // 未直接得分：对手识破，接回普通发球，回合继续。
+        this.emit('skill', { key: key, name: cfg.name, by: 'player', success: false, outcome: 'continue' });
+        this.servePlayer('loop');
+        return { ok: true, key: key, success: false, outcome: 'continue' };
+      }
+
+      if (key === 'wang') {
+        if (this.ball) this.ball.lastHit = 'player';
+        if (success) {
+          this.emit('skill', { key: key, name: cfg.name, by: 'player', success: true, outcome: 'score' });
+          if (this.ball) { this.ball.vx = 3.2; this.ball.vy = 11.5; this.ball.vz = 0.7; }
+          this.awardPoint('player', 'skill_blast');
+          return { ok: true, key: key, success: true, outcome: 'score' };
+        }
+        if (this.ball) { this.ball.lastError = 'out'; }
+        this.emit('skill', { key: key, name: cfg.name, by: 'player', success: false, outcome: 'out' });
+        this.awardPoint('ai', 'skill_blast_out');
+        return { ok: true, key: key, success: false, outcome: 'out' };
+      }
+
+      // 将军拔剑：55% 直接得分；未命中时被对手防回，回合继续（不会直接送分）。
+      if (success) {
+        this.emit('skill', { key: key, name: cfg.name, by: 'player', success: true, outcome: 'score' });
+        if (this.ball) { this.ball.vx = 2.4; this.ball.vy = 10.2; this.ball.vz = 0.55; }
+        this.awardPoint('player', 'skill_sword');
+        return { ok: true, key: key, success: true, outcome: 'score' };
+      }
+      this.emit('skill', { key: key, name: cfg.name, by: 'player', success: false, outcome: 'continue' });
+      const sideAim = this.ai.x >= 0 ? -1 : 1;
+      const tx = sideAim * (0.32 + rng() * 0.24);
+      const ty = 0.56 + rng() * 0.24;
+      this.executeShot('player', 'loop', tx, ty, 0.66, null);
+      return { ok: true, key: key, success: false, outcome: 'continue' };
     }
 
     // 玩家发球：type 为上旋/下旋/左侧旋/右侧旋对应的击球类型（loop / chop / left / right）
@@ -2419,9 +2582,11 @@ window.TTPhotos = {"sora":"data:image/webp;base64,UklGRgpwAABXRUJQVlA4WAoAAAAQAA
       if (winner === 'player') this.stats.playerPoints++; else this.stats.aiPoints++;
       this.stats.longestRally = Math.max(this.stats.longestRally, this.rallyHits);
       this.totalHits += this.rallyHits;
-      if (winner === 'player' && lastHitter === 'ai') this.stats.playerWinners++;
+      const skillScore = reason === 'skill_ace' || reason === 'skill_blast' || reason === 'skill_sword';
+      if (winner === 'player' && (lastHitter === 'ai' || skillScore)) this.stats.playerWinners++;
       if (winner === 'ai' && lastHitter === 'ai') this.stats.aiWinners++;
       if (winner === 'player' && lastHitter === 'player' && this.rallyHits <= 1) this.stats.aces++;
+      if (winner === 'player' && reason === 'skill_ace') this.stats.aces++;
       if (winner === 'ai' && lastHitter === 'player') this.stats.playerErrors++;
       if (winner === 'player' && lastHitter === 'ai' && b && b.lastError) this.stats.aiErrors++;
       if (this.scores.player >= 10 && this.scores.ai >= 10) this.stats.deuce = true;
@@ -2682,7 +2847,7 @@ window.TTPhotos = {"sora":"data:image/webp;base64,UklGRgpwAABXRUJQVlA4WAoAAAAQAA
 
   const API = {
     createMatch: createMatch, Match: Match, K: K, SHOTS: SHOTS, SHOT_KEYS: SHOT_KEYS,
-    SPIN_KEYS: SPIN_KEYS, SERVE_SPIN: SERVE_SPIN, STYLE_WEIGHTS: STYLE_WEIGHTS,
+    SPIN_KEYS: SPIN_KEYS, SKILLS: SKILLS, SKILL_KEYS: SKILL_KEYS, SERVE_SPIN: SERVE_SPIN, STYLE_WEIGHTS: STYLE_WEIGHTS,
     // 测试与可视化辅助
     _physics: { accel, stepFree, solveLaunch, pathInfo, makeShot, simulateServe, buildServe, bounceOnTable, integrateFree }
   };
@@ -3982,6 +4147,23 @@ window.TTPhotos = {"sora":"data:image/webp;base64,UklGRgpwAABXRUJQVlA4WAoAAAAQAA
       } else if (name === 'lose') {
         notes = [392, 349.23, 293.66, 220];
         for (i = 0; i < notes.length; i++) this.tone(notes[i], 0.3, 'sine', 0.052, null, i * 0.16);
+      } else if (name === 'skillWang') {
+        this.noise(0.34, 0.09, 820, 0.7);
+        this.tone(98, 0.55, 'sawtooth', 0.065, 48);
+        this.tone(250, 0.38, 'triangle', 0.055, 980);
+        this.noise(0.5, 0.045, 5200, 0.8, 0.15);
+      } else if (name === 'skillSword') {
+        this.tone(1480, 0.32, 'triangle', 0.052, 2350);
+        this.tone(880, 0.2, 'sine', 0.048, 1320);
+        this.noise(0.28, 0.038, 5200, 1.2);
+        this.tone(210, 0.24, 'sine', 0.035, 105);
+      } else if (name === 'skillHide') {
+        this.noise(0.22, 0.048, 900, 1.0);
+        this.tone(360, 0.18, 'sine', 0.052, 720);
+        this.tone(720, 0.2, 'triangle', 0.03, 1180, 0.12);
+      } else if (name === 'skillFail') {
+        this.noise(0.15, 0.045, 520, 0.7);
+        this.tone(360, 0.22, 'sine', 0.05, 175);
       } else if (name === 'whoosh') {
         this.noise(0.34, 0.04, 700, 0.7, 0, 'highpass');
         this.tone(250, 0.28, 'sine', 0.035, 820);
@@ -4213,7 +4395,7 @@ window.TTPhotos = {"sora":"data:image/webp;base64,UklGRgpwAABXRUJQVlA4WAoAAAAQAA
         '<div class="how-item"><span class="how-icon">发</span><div><strong>你发球：选一种旋转</strong><small>上旋 / 下旋 / 左侧旋 / 右侧旋。点击立即发出，球须先落己方台面，再落对方台面。</small></div></div>' +
         '<div class="how-item"><span class="how-icon cyan">接</span><div><strong>接球：提前点球路</strong><small>发球飞行时就可以点「快攻 / 上旋 / 下旋 / 左侧旋 / 右侧旋」。来球落台后到击球线，自动用你预点的球路回击。</small></div></div>' +
         '<div class="how-item"><span class="how-icon pink">移</span><div><strong>左右拖动：微调站位</strong><small>手指在球场上左右滑动，或按键盘 ← →，可以临时挪动站位；松手后会自动继续跟球。</small></div></div>' +
-        '<div class="how-item"><span class="how-icon orange">键</span><div><strong>键盘也顺手</strong><small>1 快攻 · 2 上旋 · 3 下旋 · 4 左侧旋 · 5 右侧旋 · P 暂停。接球时按早不按晚，预点会被记住。</small></div></div>' +
+        '<div class="how-item"><span class="how-icon orange">键</span><div><strong>键盘也顺手</strong><small>1 快攻 · 2 上旋 · 3 下旋 · 4 左侧旋 · 5 右侧旋 · Q 王之爆冲 · W 将军拔剑 · E 遮挡发球 · P 暂停。</small></div></div>' +
         '</div>' +
         '<div class="how-callout"><b>最容易下网的一种球：</b>对手回过来的是重下旋，你却用「快攻」硬怼。用「上旋」把球拉起来，或回一板「下旋」更稳。</div>';
     },
@@ -4225,6 +4407,16 @@ window.TTPhotos = {"sora":"data:image/webp;base64,UklGRgpwAABXRUJQVlA4WAoAAAAQAA
         '<div class="how-spin-row"><span class="how-icon pink">左</span><p><b>左侧旋 · 朝左拐</b> —— 球在空中向左弯曲，落台后继续向左拐，专门撕开对手站位。</p></div>' +
         '<div class="how-spin-row"><span class="how-icon orange">右</span><p><b>右侧旋 · 朝右拐</b> —— 与左侧旋相反，向右弯曲。连续左右侧旋，对手最容易顾此失彼。</p></div>' +
         '<div class="how-callout"><b>口诀：</b>下旋来球 → 上旋拉起 / 回搓；上旋来球 → 上旋对拉 / 侧旋变线；不转球 → 快攻偷分。</div>';
+    },
+    skill: function () {
+      return '<p class="how-lead">每场你有三个技能，各自<b>限用一次</b>，不占用球路次数。技能栏位于回球按钮上方，亮起底边表示当前可以使用。</p>' +
+        '<div class="how-grid">' +
+        '<div class="how-item"><span class="how-icon orange">爆</span><div><strong>王之爆冲 · 相持中可用（Q）</strong><small>75% 概率直接得分；25% 概率球飞出界外、对手得分。每场限 1 次。</small></div></div>' +
+        '<div class="how-item"><span class="how-icon pink">剑</span><div><strong>将军拔剑 · 相持中可用（W）</strong><small>55% 概率直接得分；未命中时被对手防回，回合继续。每场限 1 次。</small></div></div>' +
+        '<div class="how-item"><span class="how-icon cyan">遮</span><div><strong>遮挡发球 · 仅自己发球时可用（E）</strong><small>60% 概率直接得分；被识破时对手接回发球，回合继续。每场限 1 次。</small></div></div>' +
+        '<div class="how-item"><span class="how-icon">禁</span><div><strong>面对王楚钦的特别规则</strong><small>「王之爆冲」和「遮挡发球」会被替换成「班门弄斧」，无任何效果、不消耗次数；「将军拔剑」仍可正常使用。</small></div></div>' +
+        '</div>' +
+        '<div class="how-callout"><b>使用时机：</b>相持技能要等对手把球打回来（球在你这一边）才能使用；遮挡发球只在自己的发球轮可用。灰色代表当前不可用或已用完。</div>';
     },
     rules: function () {
       return '<p class="how-lead">11 分制，单局定胜负。<b>先到 11 分且领先 2 分</b>的一方获胜；10 平之后必须净胜 2 分。</p>' +
@@ -4366,6 +4558,10 @@ window.TTPhotos = {"sora":"data:image/webp;base64,UklGRgpwAABXRUJQVlA4WAoAAAAQAA
   }
   function describePoint(e, m) {
     var w = e.winner, lh = e.lastHitter, err = m.ball && m.ball.lastError;
+    if (e.reason === 'skill_blast') return ['王之爆冲！', '气势如虹，直接得分！'];
+    if (e.reason === 'skill_sword') return ['将军拔剑！', '一剑封喉，直接得分！'];
+    if (e.reason === 'skill_ace') return ['遮挡发球！', '对手判断失误，直接得分！'];
+    if (e.reason === 'skill_blast_out') return ['出界了！', '王之爆冲飞出界外，对手得分。'];
     if (w === 'player') {
       if (e.reason === 'unreturned') {
         return lh === 'player' ? ['漂亮！', '对手没接到，你拿下这一分。'] : ['得分！', '对手回球出界，你得分。'];
@@ -4384,12 +4580,34 @@ window.TTPhotos = {"sora":"data:image/webp;base64,UklGRgpwAABXRUJQVlA4WAoAAAAQAA
   function handlePointEvent(e) {
     var m = state.match; if (!m) return;
     updateScoreUI(m);
+    var isSkill = /^skill_/.test(e.reason);
     var d = describePoint(e, m), title = d[0], sub = d[1], tone = e.winner === 'player' ? '' : 'bad';
-    if (e.scores.player === 10 && e.scores.ai === 10) { title = '10 平！'; sub = '每分轮换发球 · 净胜 2 分者胜'; tone = 'gold'; }
-    else if (e.gamePoint === 'player') { title = '局点！'; sub = e.winner === 'player' ? '再得 1 分，就能拿下这一局。' : '顶住这一分，把局点握在自己手里。'; tone = 'gold'; }
-    else if (e.gamePoint === 'ai') { title = '对手局点'; sub = '这一分必须拿下！'; tone = 'bad'; }
-    showCallout(title, sub, tone, 1120);
-    Sound.play('score', { winner: e.winner });
+    if (isSkill) {
+      tone = e.reason === 'skill_blast_out' ? 'bad huge' : 'gold huge';
+    } else {
+      if (e.scores.player === 10 && e.scores.ai === 10) { title = '10 平！'; sub = '每分轮换发球 · 净胜 2 分者胜'; tone = 'gold'; }
+      else if (e.gamePoint === 'player') { title = '局点！'; sub = e.winner === 'player' ? '再得 1 分，就能拿下这一局。' : '顶住这一分，把局点握在自己手里。'; tone = 'gold'; }
+      else if (e.gamePoint === 'ai') { title = '对手局点'; sub = '这一分必须拿下！'; tone = 'bad'; }
+      Sound.play('score', { winner: e.winner });
+    }
+    showCallout(title, sub, tone, isSkill ? 1250 : 1120);
+  }
+  function handleSkillEvent(e) {
+    if (e.success) {
+      if (e.key === 'hide') Sound.play('skillHide');
+      else if (e.key === 'wang') Sound.play('skillWang');
+      else Sound.play('skillSword');
+      return;
+    }
+    if (e.key === 'jiang') {
+      Sound.play('skillFail');
+      showCallout('被防回来了！', '将军拔剑没有直接得分，回合继续。', 'bad', 1080);
+    } else if (e.key === 'hide') {
+      Sound.play('skillFail');
+      showCallout('被识破了！', '遮挡发球没有直接得分，对手接回来了。', 'bad', 1080);
+    } else if (e.key === 'wang') {
+      Sound.play('skillFail');
+    }
   }
   function handleMatchOver(e) {
     var m = state.match; if (!m || state.matchOverShown) return;
@@ -4436,6 +4654,7 @@ window.TTPhotos = {"sora":"data:image/webp;base64,UklGRgpwAABXRUJQVlA4WAoAAAAQAA
       else if (e.type === 'bounce') { Sound.play('bounce'); }
       else if (e.type === 'net') { Sound.play('net'); }
       else if (e.type === 'let') { showCallout('擦网！', '发球擦网后仍合法落台 · 重发，不计分', 'gold', 900); Sound.play('net'); }
+      else if (e.type === 'skill') { handleSkillEvent(e); }
       else if (e.type === 'point') { handlePointEvent(e); }
       else if (e.type === 'matchOver') { handleMatchOver(e); }
       else if (e.type === 'bufferExpired') { /* 预点过期，不打扰玩家 */ }
@@ -4452,6 +4671,13 @@ window.TTPhotos = {"sora":"data:image/webp;base64,UklGRgpwAABXRUJQVlA4WAoAAAAQAA
     } else if (res.reason === 'not_now' && m.phase === 'let_wait') {
       // 等重发，不反馈
     }
+  }
+  function pressSkill(key) {
+    var m = state.match; if (!m || state.screen !== 'game' || state.paused || state.matchOverShown) return;
+    Sound.ensure();
+    var res = m.useSkill(key);
+    if (!res.ok) return;
+    // 技能触发的声音、提示与得分由引擎事件统一处理。
   }
   function updateGameUI(dt) {
     var m = state.match; if (!m) return;
@@ -4497,6 +4723,34 @@ window.TTPhotos = {"sora":"data:image/webp;base64,UklGRgpwAABXRUJQVlA4WAoAAAAQAA
       btn.classList.toggle('recommend', rec);
       btn.classList.toggle('risky', risky);
       btn.classList.toggle('buffered', !!buffered && m.pendingShot === shot);
+    });
+
+    // 技能栏：每场各一次；面对王楚钦时“王之爆冲 / 遮挡发球”变成无效果的“班门弄斧”。
+    var oppWang = m.opponent && m.opponent.id === 'wangcq';
+    $$('.skill-btn').forEach(function (btn) {
+      var key = btn.dataset.skill, cfg = E.SKILLS[key];
+      if (!cfg) return;
+      var icon = $('.skill-icon', btn), strong = $('.skill-copy strong', btn), small = $('.skill-copy small', btn), count = $('.skill-count', btn);
+      var blocked = oppWang && cfg.blockVsWang;
+      var used = !!(m.skills[key] && m.skills[key].used);
+      var usable = m.canUseSkill(key);
+      if (blocked) {
+        setText(icon, '斧'); setText(strong, '班门弄斧'); setText(small, '无任何效果');
+        count.hidden = true; btn.disabled = true;
+        btn.classList.add('is-blocked'); btn.classList.remove('is-ready', 'is-used');
+        btn.setAttribute('aria-label', '班门弄斧，面对王楚钦时无任何效果');
+      } else {
+        count.hidden = false;
+        setText(icon, key === 'wang' ? '爆' : key === 'jiang' ? '剑' : '遮');
+        setText(strong, cfg.name);
+        setText(small, used ? '已使用' : (Math.round(cfg.chance * 100) + '% 直接得分'));
+        setText(count, used ? '0' : '1');
+        btn.disabled = !usable;
+        btn.classList.remove('is-blocked');
+        btn.classList.toggle('is-used', used);
+        btn.classList.toggle('is-ready', usable);
+        btn.setAttribute('aria-label', cfg.name + '，' + (used ? '已使用' : (Math.round(cfg.chance * 100) + '% 直接得分')) + '，每场限用一次');
+      }
     });
 
     var text = adv.text, badge = '', badgeCls = '', lampCls = '';
@@ -4628,6 +4882,13 @@ window.TTPhotos = {"sora":"data:image/webp;base64,UklGRgpwAABXRUJQVlA4WAoAAAAQAA
       });
       btn.addEventListener('click', function (e) { if (e.detail === 0) pressShot(btn.dataset.shot); });
     });
+    $$('.skill-btn').forEach(function (btn) {
+      btn.addEventListener('pointerdown', function (e) {
+        if (btn.disabled) return;
+        e.preventDefault(); pressSkill(btn.dataset.skill);
+      });
+      btn.addEventListener('click', function (e) { if (e.detail === 0) pressSkill(btn.dataset.skill); });
+    });
     bindGameControls();
 
     // 专属登场秀点击 / Escape
@@ -4651,6 +4912,9 @@ window.TTPhotos = {"sora":"data:image/webp;base64,UklGRgpwAABXRUJQVlA4WAoAAAAQAA
       if (e.repeat) return;
       var map = { '1': 'drive', '2': 'loop', '3': 'chop', '4': 'left', '5': 'right' };
       if (map[e.key]) { e.preventDefault(); pressShot(map[e.key]); return; }
+      var skillMap = { q: 'wang', w: 'jiang', e: 'hide' };
+      var skillKey = skillMap[String(e.key).toLowerCase()];
+      if (skillKey) { e.preventDefault(); pressSkill(skillKey); return; }
       if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         var m = state.match;

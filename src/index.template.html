@@ -232,6 +232,23 @@
           <span class="advice-text" id="shotHint">你的发球 · 选一种旋转</span>
           <span class="advice-badge" id="spinTag"></span>
         </div>
+        <div class="skill-pad" id="skillPad" aria-label="玩家技能">
+          <button class="skill-btn" type="button" data-skill="wang" aria-label="王之爆冲，每次比赛限用一次">
+            <span class="skill-icon">爆</span>
+            <span class="skill-copy"><strong>王之爆冲</strong><small>75% 直接得分</small></span>
+            <span class="skill-count">1</span>
+          </button>
+          <button class="skill-btn" type="button" data-skill="jiang" aria-label="将军拔剑，每次比赛限用一次">
+            <span class="skill-icon">剑</span>
+            <span class="skill-copy"><strong>将军拔剑</strong><small>55% 直接得分</small></span>
+            <span class="skill-count">1</span>
+          </button>
+          <button class="skill-btn" type="button" data-skill="hide" aria-label="遮挡发球，只有自己发球时可用，每次比赛限用一次">
+            <span class="skill-icon">遮</span>
+            <span class="skill-copy"><strong>遮挡发球</strong><small>60% 直接得分</small></span>
+            <span class="skill-count">1</span>
+          </button>
+        </div>
         <div class="shot-pad" id="shotPad">
           <button class="shot-btn" type="button" data-shot="drive"><span class="sb-glyph">快</span><span class="sb-text"><strong>快攻</strong><small>DRIVE</small></span></button>
           <button class="shot-btn" type="button" data-shot="loop"><span class="sb-glyph">上</span><span class="sb-text"><strong>上旋</strong><small>TOPSPIN</small></span></button>
@@ -296,6 +313,7 @@
         <div class="how-tabs" id="howTabs">
           <button type="button" class="active" data-how="control">操作</button>
           <button type="button" data-how="spin">旋转</button>
+          <button type="button" data-how="skill">技能</button>
           <button type="button" data-how="rules">规则</button>
         </div>
         <div class="how-panel" id="howPanel"></div>

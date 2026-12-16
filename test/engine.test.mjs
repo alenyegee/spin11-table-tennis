@@ -109,6 +109,127 @@ test('抽卡等概率：20 位选手每个卡位均为 5%，不受排名、等�
   }
 });
 
+function rallyMatchForSkill(opponentId, rng) {
+  const m = E.createMatch({ opponent: DATA.BY_ID[opponentId], firstServer: 'player', rng });
+  m.phase = 'rally';
+  m.ball = {
+    x: 0.1, y: -0.78, z: 0.22, vx: 0.2, vy: -2.4, vz: 0.1, top: 60, side: 0,
+    lastHit: 'ai', validBounce: true, isServe: false, dead: false, targetX: 0.1,
+    age: 0, sinceHit: 0.2, bounces: 1, netTouch: false, error: null
+  };
+  return m;
+}
+
+test('技能限制：面对王楚钦时王之爆冲/遮挡发球不可用（班门弄斧），将军拔剑仍可用', () => {
+  const m = rallyMatchForSkill('wangcq', () => 0.1);
+  assert.equal(m.isSkillBlocked('wang'), true);
+  assert.equal(m.isSkillBlocked('hide'), true);
+  assert.equal(m.isSkillBlocked('jiang'), false);
+  assert.equal(m.canUseSkill('wang'), false);
+  assert.equal(m.canUseSkill('hide'), false);
+  assert.equal(m.canUseSkill('jiang'), true);
+  let r = m.useSkill('wang');
+  assert.deepEqual([r.ok, r.reason], [false, 'blocked']);
+  assert.equal(m.skills.wang.used, false);
+  assert.deepEqual(m.scores, { player: 0, ai: 0 });
+  r = m.useSkill('hide');
+  assert.deepEqual([r.ok, r.reason], [false, 'blocked']);
+  assert.equal(m.skills.hide.used, false);
+  r = m.useSkill('jiang');
+  assert.equal(r.ok, true);
+  assert.equal(r.success, true);
+  assert.deepEqual(m.scores, { player: 1, ai: 0 });
+  // 非王楚钦对手时，王之爆冲可用
+  const s = rallyMatchForSkill('sora', () => 0.1);
+  assert.equal(s.canUseSkill('wang'), true);
+  assert.equal(s.isSkillBlocked('wang'), false);
+});
+
+test('王之爆冲：75% 直接得分，25% 出界；每场仅一次', () => {
+  let m = rallyMatchForSkill('sora', () => 0.7499);
+  let r = m.useSkill('wang');
+  assert.equal(r.ok, true); assert.equal(r.success, true); assert.equal(r.outcome, 'score');
+  assert.deepEqual(m.scores, { player: 1, ai: 0 });
+  assert.equal(m.skills.wang.used, true);
+  let ev = m.drainEvents();
+  assert.ok(ev.some(e => e.type === 'skill' && e.key === 'wang' && e.success === true));
+  assert.ok(ev.some(e => e.type === 'point' && e.reason === 'skill_blast' && e.winner === 'player'));
+  // 同一场第二次使用必须失败
+  m.phase = 'rally'; m.ball.lastHit = 'ai'; m.ball.dead = false;
+  const before = m.scores.player;
+  r = m.useSkill('wang');
+  assert.deepEqual([r.ok, r.reason], [false, 'used']);
+  assert.equal(m.scores.player, before);
+  // 边界 0.75 不属于 < 0.75：出界，对手得分
+  m = rallyMatchForSkill('sora', () => 0.75);
+  r = m.useSkill('wang');
+  assert.equal(r.ok, true); assert.equal(r.success, false); assert.equal(r.outcome, 'out');
+  assert.deepEqual(m.scores, { player: 0, ai: 1 });
+  ev = m.drainEvents();
+  assert.ok(ev.some(e => e.type === 'point' && e.reason === 'skill_blast_out' && e.winner === 'ai'));
+});
+
+test('将军拔剑：55% 直接得分，未命中被防回继续；遮挡发球：仅己方发球可用，60% 直接得分', () => {
+  let m = rallyMatchForSkill('sora', () => 0.5499);
+  let r = m.useSkill('jiang');
+  assert.equal(r.success, true); assert.equal(r.outcome, 'score');
+  assert.deepEqual(m.scores, { player: 1, ai: 0 });
+  assert.equal(m.skills.jiang.used, true);
+  // 未命中：55% 边界，被对手防回，仍是 rally，不得分
+  m = rallyMatchForSkill('sora', () => 0.55);
+  r = m.useSkill('jiang');
+  assert.equal(r.ok, true); assert.equal(r.success, false); assert.equal(r.outcome, 'continue');
+  assert.equal(m.phase, 'rally');
+  assert.deepEqual(m.scores, { player: 0, ai: 0 });
+  assert.equal(m.ball.lastHit, 'player');
+  assert.equal(m.skills.jiang.used, true);
+  r = m.useSkill('jiang');
+  assert.deepEqual([r.ok, r.reason], [false, 'used']);
+  assert.ok(m.drainEvents().some(e => e.type === 'hit' && e.by === 'player'));
+
+  // 遮挡发球：仅在己方发球等待阶段可用；60% 直接得分
+  m = E.createMatch({ opponent: DATA.BY_ID.sora, firstServer: 'player', rng: () => 0.5999 });
+  assert.equal(m.phase, 'serve_wait');
+  assert.equal(m.canUseSkill('hide'), true);
+  assert.equal(m.canUseSkill('wang'), false);
+  r = m.useSkill('hide');
+  assert.equal(r.success, true); assert.equal(r.outcome, 'score');
+  assert.deepEqual(m.scores, { player: 1, ai: 0 });
+  assert.equal(m.skills.hide.used, true);
+  let ev = m.drainEvents();
+  assert.ok(ev.some(e => e.type === 'point' && e.reason === 'skill_ace' && e.winner === 'player'));
+  // 非己方发球 / 回合中不可用，也不会消耗次数
+  m = E.createMatch({ opponent: DATA.BY_ID.sora, firstServer: 'player', rng: () => 0.75 });
+  r = m.useSkill('hide');
+  assert.equal(r.success, false); assert.equal(r.outcome, 'continue');
+  assert.equal(m.phase, 'rally');
+  assert.deepEqual(m.scores, { player: 0, ai: 0 });
+  assert.equal(m.skills.hide.used, true);
+  const m2 = E.createMatch({ opponent: DATA.BY_ID.sora, firstServer: 'ai', rng: () => 0.1 });
+  assert.equal(m2.canUseSkill('hide'), false);
+  r = m2.useSkill('hide');
+  assert.deepEqual([r.ok, r.reason], [false, 'not_now']);
+  assert.equal(m2.skills.hide.used, false);
+});
+
+test('技能概率大样本校验：王之爆冲 75% / 将军拔剑 55% / 遮挡发球 60%', () => {
+  const N = 12000;
+  for (const [key, expected] of [['wang', 0.75], ['jiang', 0.55], ['hide', 0.60]]) {
+    const rng = mulberry32(888 + key.charCodeAt(0));
+    let wins = 0;
+    for (let i = 0; i < N; i++) {
+      const m = key === 'hide'
+        ? E.createMatch({ opponent: DATA.BY_ID.sora, firstServer: 'player', rng })
+        : rallyMatchForSkill('sora', rng);
+      const r = m.useSkill(key);
+      assert.equal(r.ok, true);
+      if (r.success) wins++;
+    }
+    const rate = wins / N;
+    assert.ok(Math.abs(rate - expected) < 0.02, `${key} 实测 ${rate}，应在 ${expected} ± 0.02`);
+  }
+});
+
 test('标准器材比例：球台 2.74×1.525m、网高 15.25cm、球径 40mm', () => {
   assert.equal(E.K.L, 2.74);
   assert.equal(E.K.W, 1.525);

@@ -65,9 +65,10 @@ assert.equal(await page.locator('#app').getAttribute('data-screen'), 'home');
 // 2. 玩法说明
 await page.click('#btnHow'); await sleep(280);
 assert.equal(await page.locator('#howModal').getAttribute('hidden'), null);
-for (const tab of ['spin', 'rules', 'control']) {
+for (const tab of ['spin', 'skill', 'rules', 'control']) {
   await page.click(`#howTabs button[data-how="${tab}"]`); await sleep(70);
   assert.ok((await page.locator('#howPanel').innerText()).length > 80);
+  if (tab === 'skill') assert.match(await page.locator('#howPanel').innerText(), /王之爆冲/);
 }
 await page.click('#btnHowClose'); await sleep(150);
 assert.equal(await page.locator('#howModal').getAttribute('hidden'), '');
@@ -157,7 +158,40 @@ assert.equal(await page.locator('#gameAiName').innerText(), '王楚钦');
 checkNoErrors('抽卡/彩蛋登场特效/进入比赛');
 await page.screenshot({ path: join(outDir, '06-game.png') });
 
-// 5. 暂停 / 继续 / 键盘 / 拖动 / 发球
+// 5. 对王楚钦：王之爆冲 / 遮挡发球 → 班门弄斧（无效果）；将军拔剑仍可用且限一次
+await sleep(120);
+const vsWang = await page.locator('.skill-btn').evaluateAll(btns => btns.map(b => ({ key: b.dataset.skill, text: b.innerText.replace(/\n/g, ' | '), disabled: b.disabled, blocked: b.classList.contains('is-blocked'), countHidden: b.querySelector('.skill-count').hidden })));
+const skW = vsWang.find(x => x.key === 'wang'), skJ = vsWang.find(x => x.key === 'jiang'), skH = vsWang.find(x => x.key === 'hide');
+assert.match(skW.text, /班门弄斧/); assert.match(skW.text, /无任何效果/); assert.equal(skW.disabled, true); assert.equal(skW.blocked, true); assert.equal(skW.countHidden, true);
+assert.match(skH.text, /班门弄斧/); assert.equal(skH.disabled, true); assert.equal(skH.blocked, true);
+assert.match(skJ.text, /将军拔剑/); assert.ok(!/班门弄斧/.test(skJ.text));
+const blockedTry = await page.evaluate(() => {
+  const m = window.__spin11.state.match;
+  const before = { p: m.scores.player, a: m.scores.ai, w: m.skills.wang.used, h: m.skills.hide.used };
+  document.querySelector('.skill-btn[data-skill="wang"]').click();
+  document.querySelector('.skill-btn[data-skill="hide"]').click();
+  return { before, after: { p: m.scores.player, a: m.scores.ai, w: m.skills.wang.used, h: m.skills.hide.used } };
+});
+assert.deepEqual(blockedTry.after, blockedTry.before, '班门弄斧必须无任何效果');
+// 将军拔剑：把状态设为对手来球，再通过 UI 点击（概率结果由单元测试覆盖）
+await page.evaluate(() => {
+  const m = window.__spin11.state.match;
+  m.setupServe('player', false); m.phase = 'rally'; m.player.hitY = -5; m.ai.hitY = 5;
+  m.ball = { x: 0.1, y: -0.65, z: 3, vx: 0, vy: 0, vz: 0, top: 0, side: 0, lastHit: 'ai', validBounce: true, isServe: false, dead: false, targetX: 0.1, age: 0, sinceHit: 0.2, bounces: 1, netTouch: false, error: null };
+});
+await sleep(130);
+assert.equal(await page.locator('.skill-btn[data-skill="jiang"]').isEnabled(), true, '对王楚钦时将军拔剑应可用');
+await page.locator('.skill-btn[data-skill="jiang"]').click(); await sleep(180);
+await page.screenshot({ path: join(outDir, '07-skills-vs-wang.png') });
+assert.equal(await page.evaluate(() => window.__spin11.state.match.skills.jiang.used), true, '点击将军拔剑后本场次数应消耗');
+assert.match(await page.locator('.skill-btn[data-skill="jiang"]').innerText(), /已使用/);
+assert.equal(await page.locator('.skill-btn[data-skill="jiang"]').isDisabled(), true);
+await page.evaluate(() => { window.__spin11.state.match.setupServe('player', false); });
+await sleep(110);
+assert.match(await page.locator('.skill-btn[data-skill="hide"]').innerText(), /班门弄斧/);
+checkNoErrors('对王楚钦的技能限制');
+
+// 6. 暂停 / 继续 / 键盘 / 拖动 / 发球
 await page.click('#btnGamePause'); await sleep(200);
 assert.equal(await page.evaluate(() => window.__spin11.state.paused), true);
 await page.click('#btnResume'); await sleep(170);
@@ -170,14 +204,44 @@ await page.evaluate(() => { window.__spin11.state.match.setupServe('player', fal
 await sleep(80);
 await page.keyboard.press('2'); await sleep(160);
 assert.equal(await page.evaluate(() => window.__spin11.state.match.phase), 'rally', '按 2 应发出上旋球');
-await page.screenshot({ path: join(outDir, '07-rally.png') });
+await page.screenshot({ path: join(outDir, '08-rally.png') });
 await page.keyboard.press('p'); await sleep(180);
 assert.equal(await page.evaluate(() => window.__spin11.state.pauseOpen), true);
 await page.click('#btnQuitMatch'); await sleep(300);
 assert.equal(await page.locator('#app').getAttribute('data-screen'), 'home');
 checkNoErrors('比赛控制');
 
-// 6. 图鉴：真人头像；不出现任何稀有度/UR 提示；点击王楚钦不触发特效；可直接挑战
+// 7. 对非王楚钦对手：三个技能正常显示；遮挡发球与王之爆冲可通过 UI 使用且只能一次
+await page.evaluate(() => window.__spin11.startMatch(window.__spin11.DATA.BY_ID.sora)); await sleep(350);
+await page.evaluate(() => { const m = window.__spin11.state.match; m.setupServe('player', false); }); await sleep(130);
+const vsOther = await page.locator('.skill-btn').evaluateAll(btns => btns.map(b => ({ key: b.dataset.skill, text: b.innerText.replace(/\n/g, ' | '), disabled: b.disabled, blocked: b.classList.contains('is-blocked') })));
+assert.ok(vsOther.every(x => !x.blocked), '对非王楚钦对手不应出现班门弄斧');
+assert.match(vsOther.find(x => x.key === 'hide').text, /遮挡发球/);
+assert.equal(vsOther.find(x => x.key === 'hide').disabled, false, '己方发球时遮挡发球应可用');
+assert.equal(vsOther.find(x => x.key === 'wang').disabled, true, '发球等待时相持技能不可用');
+await page.locator('.skill-btn[data-skill="hide"]').click(); await sleep(220);
+assert.equal(await page.evaluate(() => window.__spin11.state.match.skills.hide.used), true, '点击遮挡发球后次数应消耗');
+assert.match(await page.locator('.skill-btn[data-skill="hide"]').innerText(), /已使用/);
+assert.equal(await page.locator('.skill-btn[data-skill="hide"]').isDisabled(), true);
+// 再摆一次对手来球的相持状态，点击王之爆冲；无论命中还是出界，技能次数都必须消耗
+await page.evaluate(() => {
+  const m = window.__spin11.state.match;
+  m.setupServe('player', false); m.phase = 'rally'; m.player.hitY = -5; m.ai.hitY = 5;
+  m.ball = { x: 0.1, y: -0.65, z: 3, vx: 0, vy: 0, vz: 0, top: 0, side: 0, lastHit: 'ai', validBounce: true, isServe: false, dead: false, targetX: 0.1, age: 0, sinceHit: 0.2, bounces: 1, netTouch: false, error: null };
+});
+await sleep(130);
+assert.equal(await page.locator('.skill-btn[data-skill="wang"]').isEnabled(), true, '对手来球时王之爆冲应可用');
+await page.locator('.skill-btn[data-skill="wang"]').click(); await sleep(220);
+await page.screenshot({ path: join(outDir, '09-skills-used.png') });
+assert.equal(await page.evaluate(() => window.__spin11.state.match.skills.wang.used), true, '点击王之爆冲后次数应消耗');
+assert.match(await page.locator('.skill-btn[data-skill="wang"]').innerText(), /已使用/);
+assert.equal(await page.locator('.skill-btn[data-skill="wang"]').isDisabled(), true);
+checkNoErrors('玩家技能 UI');
+await page.click('#btnGamePause'); await sleep(150);
+await page.click('#btnQuitMatch'); await sleep(250);
+assert.equal(await page.locator('#app').getAttribute('data-screen'), 'home');
+
+// 8. 图鉴：真人头像；不出现任何稀有度/UR 提示；点击王楚钦不触发特效；可直接挑战
 await page.click('#btnRoster'); await sleep(350);
 if (!(await page.locator('#rosterTabs button[data-gender="F"]').evaluate(e => e.classList.contains('active')))) {
   await page.click('#rosterTabs button[data-gender="F"]'); await sleep(180);
@@ -190,7 +254,7 @@ assert.ok(!/\bUR\b|稀有度|唯一|UR 王/.test(rosterText), '图鉴不应提�
 await page.locator('.roster-card[data-id="sys"]').click(); await sleep(160);
 assert.equal(await page.locator('#rdName').innerText(), '孙颖莎');
 assert.equal(await page.locator('#rdAvatar img').evaluate(img => img.naturalWidth > 0), true);
-await page.screenshot({ path: join(outDir, '08-roster.png') });
+await page.screenshot({ path: join(outDir, '10-roster.png') });
 await page.click('#rosterTabs button[data-gender="M"]'); await sleep(220);
 await page.locator('.roster-card[data-id="wangcq"]').click(); await sleep(550);
 assert.equal(await page.evaluate(() => window.__spin11.Showcase.open), false, '图鉴里点王楚钦不应触发/提示 UR 特效');
@@ -202,7 +266,7 @@ assert.equal(await page.locator('#app').getAttribute('data-screen'), 'game');
 assert.equal(await page.locator('#gameAiName').innerText(), '王楚钦');
 checkNoErrors('图鉴');
 
-// 7. 返回首页
+// 9. 返回首页
 await page.click('#btnGamePause'); await sleep(150);
 await page.click('#btnQuitMatch'); await sleep(220);
 await page.click('#btnRoster'); await sleep(220);
@@ -210,5 +274,5 @@ await page.click('#btnRosterBack'); await sleep(220);
 assert.equal(await page.locator('#app').getAttribute('data-screen'), 'home');
 checkNoErrors('收尾');
 
-console.log('UI smoke passed: 真人抽卡 / 排名主题特效 / 隐藏彩蛋 / 不剧透图鉴 / 对战 / 暂停 / 键盘 / 拖动');
+console.log('UI smoke passed: 真人抽卡 / 排名主题特效 / 隐藏彩蛋 / 不剧透图鉴 / 玩家技能 / 对战 / 暂停 / 键盘 / 拖动');
 await browser.close();

@@ -1197,3 +1197,71 @@ button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
   .ps-rank { font-size: 11px; }
   .ps-emblem { width: 34px; height: 34px; font-size: 16px; right: -7px; top: 50%; }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   玩家技能栏：王之爆冲 / 将军拔剑 / 遮挡发球 / 班门弄斧
+   ═══════════════════════════════════════════════════════════════ */
+.skill-pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-bottom: 6px; pointer-events: auto; }
+.skill-btn {
+  --skill-a: #ffbd59; --skill-b: #ff623f; --skill-glow: rgba(255, 134, 72, .24);
+  position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 39px;
+  padding: 4px 19px 4px 5px; border-radius: 13px; border: 1px solid rgba(184, 228, 248, .16);
+  background: linear-gradient(180deg, rgba(17, 41, 59, .96), rgba(7, 22, 35, .985)); color: #eaf5fb;
+  text-align: left; cursor: pointer; overflow: hidden; pointer-events: auto; touch-action: manipulation;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, .24), inset 0 1px rgba(255, 255, 255, .065);
+  transition: transform .1s ease, border-color .15s ease, opacity .15s ease, box-shadow .15s ease, filter .15s ease;
+  -webkit-user-select: none; user-select: none;
+}
+.skill-btn[data-skill="jiang"] { --skill-a: #70e8ff; --skill-b: #4b7dff; --skill-glow: rgba(84, 187, 255, .24); }
+.skill-btn[data-skill="hide"] { --skill-a: #e7ff8c; --skill-b: #67e4a0; --skill-glow: rgba(166, 239, 110, .22); }
+.skill-icon {
+  width: 24px; height: 24px; border-radius: 8px; flex: none; display: grid; place-items: center;
+  font-family: var(--font-ui); font-size: 11px; font-weight: 900; color: #07141c; line-height: 1;
+  background: linear-gradient(140deg, var(--skill-a), var(--skill-b));
+  box-shadow: 0 0 10px var(--skill-glow), inset 0 1px rgba(255, 255, 255, .38);
+}
+.skill-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; line-height: 1.2; pointer-events: none; }
+.skill-copy strong { font-size: 10.5px; font-weight: 800; letter-spacing: .1px; color: #edf7fc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skill-copy small { font-size: 6.8px; font-weight: 700; letter-spacing: .05px; color: #8faec1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skill-count {
+  position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+  width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 9px; line-height: 1;
+  color: #07141c; background: var(--skill-a); box-shadow: 0 0 8px var(--skill-glow); pointer-events: none;
+}
+.skill-btn.is-ready { border-color: color-mix(in srgb, var(--skill-a) 60%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--skill-a) 18%, transparent), 0 0 16px var(--skill-glow), inset 0 1px rgba(255, 255, 255, .1); }
+.skill-btn.is-ready::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: linear-gradient(90deg, transparent, var(--skill-a), transparent); box-shadow: 0 0 7px var(--skill-a); }
+.skill-btn:not(:disabled):active { transform: scale(.94); border-color: var(--skill-a); }
+.skill-btn:disabled { cursor: default; }
+.skill-btn:disabled:not(.is-blocked) { opacity: .52; filter: saturate(.62); }
+.skill-btn.is-used .skill-count { background: #708596; box-shadow: none; color: #132029; }
+.skill-btn.is-blocked {
+  --skill-a: #9ba7b0; --skill-b: #68747f; --skill-glow: rgba(165, 175, 185, .05);
+  color: #9ba9b3; opacity: .76; filter: saturate(.35);
+  background: linear-gradient(180deg, rgba(46, 53, 60, .9), rgba(23, 29, 35, .95)); border-color: rgba(176, 190, 202, .16);
+  box-shadow: inset 0 1px rgba(255, 255, 255, .04);
+}
+.skill-btn.is-blocked .skill-icon { color: #1a2229; background: linear-gradient(140deg, #a5b0b8, #687580); box-shadow: none; }
+.skill-btn.is-blocked .skill-copy strong { color: #c0cbd2; letter-spacing: .6px; }
+.skill-btn.is-blocked .skill-copy small { color: #7d8d99; }
+.skill-btn.is-blocked .skill-count { display: none; }
+
+@media (max-width: 370px) {
+  .skill-pad { gap: 4px; margin-bottom: 5px; }
+  .skill-btn { min-height: 35px; padding: 3px 14px 3px 4px; gap: 4px; border-radius: 11px; }
+  .skill-icon { width: 20px; height: 20px; border-radius: 7px; font-size: 10px; }
+  .skill-copy strong { font-size: 9.5px; }
+  .skill-copy small { font-size: 6px; }
+  .skill-count { width: 13px; height: 13px; font-size: 8px; right: 4px; }
+}
+@media (max-height: 720px) {
+  .skill-pad { margin-bottom: 4px; }
+  .skill-btn { min-height: 35px; }
+}
+@media (max-height: 610px) {
+  .skill-btn { min-height: 32px; padding: 3px 15px 3px 4px; gap: 4px; border-radius: 10px; }
+  .skill-icon { width: 19px; height: 19px; border-radius: 6px; font-size: 9.5px; }
+  .skill-copy strong { font-size: 9.5px; }
+  .skill-copy small { font-size: 6px; }
+  .skill-count { width: 13px; height: 13px; font-size: 8px; right: 4px; }
+}
