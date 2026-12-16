@@ -251,27 +251,8 @@
 
   // ═════════════════════════ 开局抽卡 ═════════════════════════
   function chooseDrawCards() {
-    var pool = DATA.PLAYERS.slice();
-    var cards = [];
-    var weights = DATA.RARITY_WEIGHT, tiers = DATA.TIERS;
-    for (var k = 0; k < 3; k++) {
-      var avail = pool.filter(function (p) { return cards.indexOf(p) < 0; });
-      var tierPick = null, sum = 0, ws = [];
-      for (var r = 0; r < tiers.length; r++) {
-        var has = avail.some(function (p) { return p.fx.tier === tiers[r]; });
-        var w = has ? (weights[tiers[r]] || 0) : 0; ws.push(w); sum += w;
-      }
-      var roll = Math.random() * sum, acc = 0;
-      for (var j = 0; j < tiers.length; j++) {
-        if (ws[j] <= 0) continue;
-        acc += ws[j]; if (roll <= acc) { tierPick = tiers[j]; break; }
-      }
-      if (!tierPick) tierPick = 'SR';
-      var group = avail.filter(function (p) { return p.fx.tier === tierPick; });
-      var pick = group[Math.floor(Math.random() * group.length)];
-      cards.push(pick);
-    }
-    return cards;
+    // 全员等概率：Fisher–Yates 洗牌后取前 3 张，不按排名、等阶或特效权重做任何倾斜。
+    return DATA.drawOpponents(DATA.PLAYERS, DATA.DRAW_COUNT, Math.random);
   }
   function frontMarkup(p) {
     var photo = photoOf(p);

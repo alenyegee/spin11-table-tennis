@@ -83,6 +83,32 @@ test('20 张真人头像素材存在，并已内联进单文件 index.html', () 
   assert.ok(html.length > 800000, '内联 20 张真人头像后 index.html 应超过 800KB');
 });
 
+test('抽卡等概率：20 位选手每个卡位均为 5%，不受排名、等阶或特效影响', () => {
+  assert.equal(DATA.RARITY_WEIGHT, undefined, '不应再存在按等阶加权的抽卡配置');
+  assert.equal(DATA.TIERS, undefined, '抽卡逻辑不应依赖稀有度等阶');
+  const rng = mulberry32(20261217);
+  const N = 120000, perSlot = {}, perPlayer = {};
+  for (const p of DATA.PLAYERS) { perSlot[p.id] = [0, 0, 0]; perPlayer[p.id] = 0; }
+  for (let n = 0; n < N; n++) {
+    const cards = DATA.drawOpponents(DATA.PLAYERS, 3, rng);
+    assert.equal(cards.length, 3);
+    assert.equal(new Set(cards.map(p => p.id)).size, 3, '同一次抽卡的三张牌不得重复');
+    for (let s = 0; s < 3; s++) { perSlot[cards[s].id][s]++; perPlayer[cards[s].id]++; }
+  }
+  // 每个卡位期望 N/20=6000（±350，约 4.6σ）；三张合计每位选手期望 3N/20=18000（±600，约 4.8σ）。
+  for (const p of DATA.PLAYERS) {
+    for (let s = 0; s < 3; s++) {
+      assert.ok(Math.abs(perSlot[p.id][s] - N / 20) < 350, `${p.name} 在卡位 ${s + 1} 的概率偏离 5%：${perSlot[p.id][s]}/${N}`);
+    }
+    assert.ok(Math.abs(perPlayer[p.id] - N * 3 / 20) < 600, `${p.name} 三张内出现概率偏离 15%：${perPlayer[p.id]}/${N}`);
+  }
+  // 隐藏彩蛋不能因为特效规格最高而被降低概率：它和其他 19 人完全一致。
+  const wang = perPlayer.wangcq;
+  for (const p of DATA.PLAYERS) {
+    assert.ok(Math.abs(perPlayer[p.id] - wang) < 700, `${p.name} 与隐藏彩蛋的抽中次数差异过大`);
+  }
+});
+
 test('标准器材比例：球台 2.74×1.525m、网高 15.25cm、球径 40mm', () => {
   assert.equal(E.K.L, 2.74);
   assert.equal(E.K.W, 1.525);

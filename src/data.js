@@ -202,14 +202,27 @@
     { id: 2, name: '传奇', en: 'LEGEND', desc: '世界前十火力全开，每一分都要算。' }
   ];
 
+  // 等概率抽卡：对全部 20 位选手做 Fisher–Yates 洗牌，不放回取前 count 张。
+  // 每个卡位抽到任意一位选手的概率都是 1/20；抽卡特效的华丽度不参与概率计算。
+  function drawOpponents(players, count, rng) {
+    var pool = players.slice();
+    var rand = rng || Math.random;
+    var n = Math.min(count, pool.length);
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = Math.floor(rand() * (i + 1));
+      var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+    }
+    return pool.slice(0, n);
+  }
+
   const DATA = {
     PLAYERS: PLAYERS,
     BY_ID: BY_ID,
     DIFFICULTY: DIFFICULTY,
     RANK_SNAPSHOT: '2026 第 51 周',
     RANK_DATE: '2026-12-14',
-    TIERS: ['UR', 'SSR+', 'SSR', 'SR+', 'SR'],
-    RARITY_WEIGHT: { 'UR': 0.045, 'SSR+': 0.075, 'SSR': 0.14, 'SR+': 0.26, 'SR': 0.48 }
+    DRAW_COUNT: 3,
+    drawOpponents: drawOpponents
   };
 
   root.TTData = DATA;

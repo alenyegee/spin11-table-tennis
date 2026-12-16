@@ -78,7 +78,10 @@ assert.equal(await page.locator('#app').getAttribute('data-screen'), 'draw');
 assert.equal(await page.locator('.draw-card').count(), 3);
 assert.equal(await page.locator('#btnFight').isDisabled(), true);
 const drawCopy = await page.locator('.draw-copy').innerText();
-assert.ok(!/王楚钦|\bUR\b|唯一|4\.5%/.test(drawCopy + (await page.locator('.draw-screen .screen-foot').innerText())), '抽卡页不应剧透隐藏款');
+const drawFoot = await page.locator('.draw-screen .screen-foot').innerText();
+assert.ok(!/王楚钦|\bUR\b|唯一|4\.5%/.test(drawCopy + drawFoot), '抽卡页不应剧透隐藏款');
+assert.match(drawCopy, /等概率/, '抽卡页应明示全员等概率');
+assert.match(drawFoot, /每个卡位 5%/, '抽卡页应明示每个卡位 5%');
 await page.screenshot({ path: join(outDir, '02-draw-backs.png') });
 const firstPlayer = await page.evaluate(() => window.__spin11.state.drawCards[1]);
 await page.locator('.draw-card').nth(1).click(); await sleep(1380);
@@ -100,7 +103,12 @@ assert.equal(await page.locator('#drawPlaceholder').isVisible(), true);
 
 // 4. 强制抽到隐藏彩蛋王楚钦 → 最高规格 UR 龙焰登场；同时验证另一选手的特效配置不同
 await page.evaluate(() => {
-  const old = Math.random; Math.random = () => 0; window.__spin11.prepareDraw(); Math.random = old;
+  // 等概率抽卡由 DATA.drawOpponents 完成（单元测试已做 12 万轮均匀性校验）；
+  // UI 测试临时替换发牌结果，以稳定验证隐藏彩蛋与不同等阶的登场秀。
+  const D = window.__spin11.DATA, original = D.drawOpponents;
+  D.drawOpponents = () => [D.BY_ID.wangcq, D.BY_ID.sora, D.BY_ID.sys];
+  window.__spin11.prepareDraw();
+  D.drawOpponents = original;
 });
 await sleep(150);
 const forced = await page.evaluate(() => window.__spin11.state.drawCards.map(p => ({ id: p.id, tier: p.fx.tier, power: p.fx.power, title: p.fx.title, shape: p.fx.shape })));

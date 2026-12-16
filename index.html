@@ -1321,7 +1321,7 @@ button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
       <div class="draw-copy">
         <div class="eyebrow">DRAW YOUR OPPONENT</div>
         <h2>三张卡，<br>抽一位对手<span class="accent">.</span></h2>
-        <p>牌堆里是 WTT 男女单打世界前十，20 位真人对手随机入池。<b>每个人抽中都有专属登场特效</b>，谁是隐藏彩蛋？</p>
+        <p>牌堆里是 WTT 男女单打世界前十，<b>20 位真人对手等概率随机入池</b>。每个人抽中都有专属登场特效，谁是隐藏彩蛋？</p>
       </div>
 
       <div class="draw-stage">
@@ -1348,7 +1348,7 @@ button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
         </button>
         <button class="text-btn" id="btnRedraw" type="button" hidden>换一批卡，重新抽 <span>↻</span></button>
       </div>
-      <footer class="screen-foot">20 位世界前十随机入池 · 每一抽都有专属登场演出</footer>
+      <footer class="screen-foot">20 位等概率随机入池 · 每个卡位 5% · 不放回</footer>
     </section>
 
     <!-- ══════════════ 对战图鉴 ══════════════ -->
@@ -1763,14 +1763,27 @@ window.TTPhotos = {"sora":"data:image/webp;base64,UklGRgpwAABXRUJQVlA4WAoAAAAQAA
     { id: 2, name: '传奇', en: 'LEGEND', desc: '世界前十火力全开，每一分都要算。' }
   ];
 
+  // 等概率抽卡：对全部 20 位选手做 Fisher–Yates 洗牌，不放回取前 count 张。
+  // 每个卡位抽到任意一位选手的概率都是 1/20；抽卡特效的华丽度不参与概率计算。
+  function drawOpponents(players, count, rng) {
+    var pool = players.slice();
+    var rand = rng || Math.random;
+    var n = Math.min(count, pool.length);
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = Math.floor(rand() * (i + 1));
+      var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+    }
+    return pool.slice(0, n);
+  }
+
   const DATA = {
     PLAYERS: PLAYERS,
     BY_ID: BY_ID,
     DIFFICULTY: DIFFICULTY,
     RANK_SNAPSHOT: '2026 第 51 周',
     RANK_DATE: '2026-12-14',
-    TIERS: ['UR', 'SSR+', 'SSR', 'SR+', 'SR'],
-    RARITY_WEIGHT: { 'UR': 0.045, 'SSR+': 0.075, 'SSR': 0.14, 'SR+': 0.26, 'SR': 0.48 }
+    DRAW_COUNT: 3,
+    drawOpponents: drawOpponents
   };
 
   root.TTData = DATA;
@@ -4073,27 +4086,8 @@ window.TTPhotos = {"sora":"data:image/webp;base64,UklGRgpwAABXRUJQVlA4WAoAAAAQAA
 
   // ═════════════════════════ 开局抽卡 ═════════════════════════
   function chooseDrawCards() {
-    var pool = DATA.PLAYERS.slice();
-    var cards = [];
-    var weights = DATA.RARITY_WEIGHT, tiers = DATA.TIERS;
-    for (var k = 0; k < 3; k++) {
-      var avail = pool.filter(function (p) { return cards.indexOf(p) < 0; });
-      var tierPick = null, sum = 0, ws = [];
-      for (var r = 0; r < tiers.length; r++) {
-        var has = avail.some(function (p) { return p.fx.tier === tiers[r]; });
-        var w = has ? (weights[tiers[r]] || 0) : 0; ws.push(w); sum += w;
-      }
-      var roll = Math.random() * sum, acc = 0;
-      for (var j = 0; j < tiers.length; j++) {
-        if (ws[j] <= 0) continue;
-        acc += ws[j]; if (roll <= acc) { tierPick = tiers[j]; break; }
-      }
-      if (!tierPick) tierPick = 'SR';
-      var group = avail.filter(function (p) { return p.fx.tier === tierPick; });
-      var pick = group[Math.floor(Math.random() * group.length)];
-      cards.push(pick);
-    }
-    return cards;
+    // 全员等概率：Fisher–Yates 洗牌后取前 3 张，不按排名、等阶或特效权重做任何倾斜。
+    return DATA.drawOpponents(DATA.PLAYERS, DATA.DRAW_COUNT, Math.random);
   }
   function frontMarkup(p) {
     var photo = photoOf(p);
