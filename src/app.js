@@ -188,55 +188,147 @@
   };
   var SkillCinema = {
     overlay: $('#skillCinema'), video: $('#skillVideo'), titleEl: $('#scTitle'), subEl: $('#scSub'), resultEl: $('#scResult'),
-    open: false, key: null, currentSrcKey: null, restoreFocus: null, safetyTimer: null,
+    tapTitleEl: $('#scTapTitle'), tapNoteEl: $('#scTapNote'), skipEl: $('#scSkip'), closeBtn: $('#scClose'),
+    open: false, key: null, loadedUrl: null, restoreFocus: null, safetyTimer: null, watchTimer: null, openedAt: 0,
+    needsTap: false, fallbackTried: false, attemptToken: 0,
     init: function () {
       var self = this;
       this.video.addEventListener('ended', function () { if (self.open) self.finish(); });
-      this.video.addEventListener('error', function () { if (self.open) self.finish(); });
-      this.overlay.addEventListener('click', function () { if (self.open) self.skip(); });
+      this.video.addEventListener('playing', function () { if (self.open) self.markPlaying(); });
+      this.video.addEventListener('error', function () { self.onVideoError(); });
+      this.overlay.addEventListener('click', function (e) {
+        if (!self.open) return;
+        // 触屏上技能按钮的 pointerdown 会同步打开本层，同一手势随后的 click 可能落到遮罩上；
+        // 刚打开的一小段时间内忽略遮罩点击，避免动画被“自己这一下”立刻跳过。
+        if (performance.now() - self.openedAt < 260) return;
+        if (self.needsTap) { e.preventDefault(); self.resumeFromTap(); }
+        else self.finish();
+      });
+      if (this.closeBtn) this.closeBtn.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        if (self.open) self.finish();
+      });
+    },
+    sourceFor: function (key, fallback) {
+      var map = fallback ? window.TTSkillVideosFallback : window.TTSkillVideos;
+      return (map && map[key]) || '';
     },
     play: function (key) {
       var meta = SKILL_CINEMA_META[key];
-      var src = window.TTSkillVideos && window.TTSkillVideos[key];
+      var src = this.sourceFor(key, false) || this.sourceFor(key, true);
       if (!meta || !src) return false;
       if (this.open) this.finish();
-      this.key = key; this.open = true;
+      this.key = key; this.open = true; this.needsTap = false; this.fallbackTried = false;
+      this.attemptToken++;
+      var openToken = this.attemptToken;
       this.overlay.dataset.skill = key;
       this.overlay.setAttribute('aria-label', meta.title + ' 技能得分动画');
       this.titleEl.textContent = meta.title; this.subEl.textContent = meta.sub; this.resultEl.textContent = meta.result;
+      if (this.skipEl) this.skipEl.textContent = '点击任意处跳过 →';
+      this.overlay.classList.remove('needs-tap', 'load-error');
       this.overlay.hidden = false; void this.overlay.offsetWidth; this.overlay.classList.add('show');
+      this.openedAt = performance.now();
       this.restoreFocus = document.activeElement;
       var video = this.video;
-      if (this.currentSrcKey !== key) { video.src = src; this.currentSrcKey = key; video.load(); }
-      else { try { video.currentTime = 0; } catch (err) { /* ignore */ } }
-      video.muted = !state.soundOn;
       var self = this;
-      var attempt = null;
-      try { attempt = video.play(); } catch (err) { attempt = null; }
-      if (attempt && attempt.catch) {
-        attempt.catch(function () {
-          if (!self.open || self.key !== key) return;
-          // 移动端若不允许带声音起播：静音重试，动画仍然完整播放。
-          try {
-            video.muted = true;
-            var retry = video.play();
-            if (retry && retry.catch) retry.catch(function () { if (self.open) self.finish(); });
-          } catch (err) { self.finish(); }
-        });
-      } else if (!attempt) {
-        // 极老旧浏览器不支持 Promise 时，仍需尽快继续比赛；error / ended 会兜底关闭。
-      }
+      this.loadSource(src);
+      this.tryPlay(this.attemptToken);
       clearTimeout(this.safetyTimer);
-      this.safetyTimer = setTimeout(function () { if (self.open) self.finish(); }, 15000);
+      this.safetyTimer = setTimeout(function () {
+        if (self.open && openToken === self.attemptToken) self.finish();
+      }, 18000);
       try { this.overlay.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
       return true;
+    },
+    loadSource: function (src) {
+      this.loadedUrl = src;
+      try { this.video.src = src; this.video.load(); } catch (err) { /* ignore */ }
+    },
+    tryPlay: function (token) {
+      var self = this, video = this.video;
+      if (!this.open || token !== this.attemptToken) return;
+      this.needsTap = false; this.overlay.classList.remove('needs-tap');
+      video.muted = !state.soundOn;
+      var attempt = null;
+      try { attempt = video.play(); } catch (err) { attempt = null; }
+      if (attempt && typeof attempt.then === 'function') {
+        attempt.then(function () {
+          if (self.open && token === self.attemptToken) self.markPlaying();
+        }, function () {
+          if (!self.open || token !== self.attemptToken) return;
+          // 带声起播被拦截：先静音重试；仍被拦截则显示“轻触播放”，绝不静默跳过动画。
+          if (!video.muted) {
+            video.muted = true;
+            var retry = null;
+            try { retry = video.play(); } catch (err) { retry = null; }
+            if (retry && typeof retry.then === 'function') {
+              retry.then(function () { if (self.open && token === self.attemptToken) self.markPlaying(); },
+                function () { if (self.open && token === self.attemptToken) self.showTap(); });
+            }
+          } else {
+            self.showTap();
+          }
+        });
+      }
+      // 一些旧版微信 X5 不返回 Promise，也没有及时起播：给出轻触提示而不是直接关掉。
+      clearTimeout(this.watchTimer);
+      this.watchTimer = setTimeout(function () {
+        if (self.open && token === self.attemptToken && video.paused && !self.needsTap) self.showTap();
+      }, 2800);
+    },
+    markPlaying: function () {
+      this.needsTap = false;
+      this.overlay.classList.remove('needs-tap', 'load-error');
+      if (this.skipEl) this.skipEl.textContent = '点击任意处跳过 →';
+      clearTimeout(this.watchTimer);
+    },
+    showTap: function (title, note) {
+      this.needsTap = true;
+      this.overlay.classList.add('needs-tap');
+      this.tapTitleEl.textContent = title || '轻触播放得分动画';
+      this.tapNoteEl.textContent = note || '微信 / iOS 无法自动起播时，轻点一下即可播放';
+      if (this.skipEl) this.skipEl.textContent = '轻触播放 · 或点右上角 × 跳过';
+      clearTimeout(this.watchTimer);
+      clearTimeout(this.safetyTimer);
+    },
+    resumeFromTap: function () {
+      if (!this.open) return;
+      // 如果是加载错误，先回到首选地址重试；自动起播被拦截则直接在当前视频上重播。
+      if (this.video.error) {
+        this.fallbackTried = false;
+        var src = this.sourceFor(this.key, false) || this.sourceFor(this.key, true);
+        this.loadSource(src);
+      }
+      this.needsTap = false; this.overlay.classList.remove('needs-tap');
+      this.attemptToken++;
+      var token = this.attemptToken, self = this;
+      this.tryPlay(token);
+      clearTimeout(this.safetyTimer);
+      this.safetyTimer = setTimeout(function () { if (self.open && token === self.attemptToken) self.finish(); }, 18000);
+    },
+    onVideoError: function () {
+      if (!this.open) return;
+      if (!this.fallbackTried) {
+        var fallback = this.sourceFor(this.key, true);
+        if (fallback && fallback !== this.loadedUrl) {
+          this.fallbackTried = true;
+          this.attemptToken++;
+          this.loadSource(fallback);
+          this.tryPlay(this.attemptToken);
+          return;
+        }
+      }
+      this.showTap('动画加载失败，轻触重试', '请保持网络畅通；也可以点右上角 × 跳过');
     },
     finish: function () {
       if (!this.open) return;
       this.open = false;
+      this.attemptToken++;
+      this.needsTap = false;
       clearTimeout(this.safetyTimer);
+      clearTimeout(this.watchTimer);
       try { this.video.pause(); } catch (err) { /* ignore */ }
-      this.overlay.classList.remove('show');
+      this.overlay.classList.remove('show', 'needs-tap');
       this.overlay.hidden = true;
       try { this.video.currentTime = 0; } catch (err) { /* ignore */ }
       if (this.restoreFocus && this.restoreFocus.focus) { try { this.restoreFocus.focus({ preventScroll: true }); } catch (err) { /* ignore */ } }
@@ -952,11 +1044,12 @@
       btn.addEventListener('click', function (e) { if (e.detail === 0) pressShot(btn.dataset.shot); });
     });
     $$('.skill-btn').forEach(function (btn) {
-      btn.addEventListener('pointerdown', function (e) {
+      // 用 click（而不是 pointerdown）：触屏 tap 的 click 在手指抬起后才触发，
+      // 技能动画遮罩不会被同一手势的后续 click 穿透而瞬间关闭。
+      btn.addEventListener('click', function (e) {
         if (btn.disabled) return;
         e.preventDefault(); pressSkill(btn.dataset.skill);
       });
-      btn.addEventListener('click', function (e) { if (e.detail === 0) pressSkill(btn.dataset.skill); });
     });
     bindGameControls();
 
@@ -964,7 +1057,11 @@
     $('#pullShowcase').addEventListener('click', function () { if (Showcase.open) Showcase.hide(); });
     document.addEventListener('keydown', function (e) {
       if (SkillCinema.open) {
-        if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); SkillCinema.skip(); }
+        if (e.key === 'Escape') { e.preventDefault(); SkillCinema.skip(); }
+        else if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (SkillCinema.needsTap) SkillCinema.resumeFromTap(); else SkillCinema.skip();
+        }
         return;
       }
       if (Showcase.open) {

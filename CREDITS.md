@@ -7,7 +7,7 @@
 - WTT 官网球员页：<https://www.worldtabletennis.com/players>
 - WTT 官网前端使用的公开球员头像索引 JSON（headShot 字段）：
   <https://wtt-web-frontdoor-cthahjeqhbh6aqe3.a01.azurefd.net/websitestaticapifiles/general/all_player_profile_pics.json>
-- 实际下载尺寸：400 × 640 PNG（透明底）。项目裁切为 400 × 610、缩放并压缩成 360 × 549 的透明底 WebP（`assets/players/<id>.webp`，20 张合计约 0.64 MB），并在构建时内联进单文件 `index.html`。
+- 实际下载尺寸：400 × 640 PNG（透明底）。项目裁切为 400 × 610、缩放并压缩成 360 × 549 的透明底 WebP（`assets/players/<id>.webp`，20 张合计约 0.64 MB），并在构建时内联进 `index.html`。
 
 | 选手 | 协会 | 登场印记 | 原始头像（WTT 官方 CDN） |
 | --- | --- | --- | --- |
@@ -38,12 +38,12 @@
 
 以下两段视频由项目维护者（用户）于 2026-12-17 提供，原始文件位于仓库的 `assets/skills/source/`：
 
-| 使用位置 | 原始文件 | 提供时规格 | 网页转码版（构建时内联） |
+| 使用位置 | 原始文件 | 提供时规格 | 网页转码版（随 index 一起部署） |
 | --- | --- | --- | --- |
 | 玩家技能 **王之爆冲** 命中得分 | `assets/skills/source/wzbc.mp4` | 720×720，3.307 秒，HEVC + AAC | `assets/skills/wang-blast.mp4` — H.264 High + AAC，720×720，3.307 秒，约 248 KB |
 | 玩家技能 **将军拔剑** 命中得分 | `assets/skills/source/jjbj.mp4` | 1280×720，5.733 秒，HEVC + AAC | `assets/skills/general-sword.mp4` — H.264 High + AAC，960×540，5.733 秒，约 867 KB |
 
-- 转码只做浏览器兼容性处理（HEVC → H.264、缩放画幅、AAC 音频、faststart），未改变内容。`node build.mjs` 会把转码版转为 data URI 内联进 `index.html`，原片不参与游戏运行。
+- 转码只做浏览器兼容性处理（HEVC → H.264、缩放画幅、AAC 音频、faststart），未改变内容。`node build.mjs` 只在 `index.html` 中写入相对 URL（`assets/skills/*.mp4`）；转码版文件随 `index.html` 一起部署并由 `<video>` 直接加载，原片不参与游戏运行。为兼容 iOS 微信，不把视频内联为 data URI 或 blob URL。
 - 片源为电视转播比赛画面，画面中可见赛事品牌、转播台标、赞助商及现场声音；其著作权、广播权、肖像权等归原赛事组织、转播方、赞助商、参赛选手及其他权利人所有。本项目仅按维护者提供用于非官方、非商业的球迷游戏演出，**不主张任何所有权，也不代表上述权利人的认可或背书**。
 - 如你是相关权利人并希望替换、署名或移除素材，请通过 GitHub Issue 联系仓库维护者（alenyegee）。商业发行前请自行确认并获得适用授权，或替换 `assets/skills/` 中对应视频后重新运行 `node build.mjs`。
 - 只有技能命中并直接得分时才会播放对应动画；未命中（球出界 / 被防回）及遮挡发球得分均不播放这两段视频。

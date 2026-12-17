@@ -105,7 +105,7 @@
       <footer class="home-foot">
         <span>排名口径 WTT 2026 第 51 周</span>
         <span class="foot-dot"></span>
-        <span>单文件 · 微信内直接打开</span>
+        <span>纯静态 · 微信内直接打开</span>
       </footer>
     </section>
 
@@ -378,11 +378,16 @@
         <p class="sc-sub" id="scSub">WANG BLAST</p>
       </div>
       <div class="sc-stage">
-        <video class="sc-video" id="skillVideo" playsinline webkit-playsinline preload="auto" aria-label="技能得分动画"></video>
+        <video class="sc-video" id="skillVideo" playsinline webkit-playsinline x5-playsinline="true" x5-video-player-type="h5" x5-video-player-fullscreen="false" disablepictureinpicture disableremoteplayback preload="auto" aria-label="技能得分动画"></video>
+        <div class="sc-tap" id="scTap" aria-hidden="true">
+          <span class="sc-play">▶</span>
+          <b id="scTapTitle">轻触播放得分动画</b>
+          <small id="scTapNote">微信 / iOS 无法自动起播时，轻点一下即可播放</small>
+        </div>
       </div>
       <div class="sc-foot">
         <strong class="sc-result" id="scResult">直接得分！</strong>
-        <span class="sc-skip">点击任意处跳过 <i>→</i></span>
+        <span class="sc-skip" id="scSkip">点击任意处跳过 →</span>
       </div>
     </div>
 

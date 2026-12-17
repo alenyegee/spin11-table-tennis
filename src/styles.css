@@ -1316,6 +1316,14 @@ button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 .sc-skip i { font-style: normal; color: var(--sc-a); margin-left: 3px; }
 .sc-close { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 5; width: 36px; height: 36px; padding: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #e8f7ff; font-size: 20px; font-weight: 300; line-height: 1; border: 1px solid rgba(200, 235, 250, .24); background: rgba(4, 15, 23, .62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .sc-close:active { transform: scale(.92); }
+/* 微信 / iOS 无法自动起播或视频加载失败时的轻触播放兜底，绝不静默跳过动画 */
+.sc-tap { position: absolute; inset: 0; z-index: 3; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 18px; text-align: center; color: #f2fbff; cursor: pointer; background: radial-gradient(circle at 50% 46%, rgba(4, 15, 25, .3), rgba(2, 8, 13, .88)); }
+.sc-tap .sc-play { width: 54px; height: 54px; padding-left: 3px; border-radius: 50%; display: grid; place-items: center; color: #07131c; font-size: 20px; line-height: 1; background: linear-gradient(140deg, var(--sc-a), var(--sc-b)); box-shadow: 0 0 28px var(--sc-glow); animation: scPulse 1.6s ease-in-out infinite; }
+.sc-tap b { font-size: 14px; font-weight: 900; letter-spacing: 1px; }
+.sc-tap small { max-width: 250px; font-size: 9.5px; line-height: 1.55; color: #a9c8da; }
+.skill-cinema.needs-tap .sc-tap { display: flex; }
+.skill-cinema.needs-tap .sc-skip { opacity: .38; }
+@keyframes scPulse { 0%, 100% { transform: scale(1); box-shadow: 0 0 24px var(--sc-glow); } 50% { transform: scale(1.07); box-shadow: 0 0 40px var(--sc-glow); } }
 @keyframes scSpin { to { transform: rotate(360deg); } }
 @keyframes scIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes scStageIn { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }

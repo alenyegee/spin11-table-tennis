@@ -241,14 +241,15 @@ assert.equal(await page.locator('.skill-btn[data-skill="wang"]').isEnabled(), tr
 await page.locator('.skill-btn[data-skill="wang"]').click(); await sleep(550);
 const wangAnim = await page.evaluate(() => {
   const c = window.__spin11.SkillCinema, v = c.video, m = window.__spin11.state.match;
-  return { open: c.open, hidden: c.overlay.hidden, skill: c.overlay.dataset.skill, title: document.querySelector('#scTitle').textContent, result: document.querySelector('#scResult').textContent, src: (v.currentSrc || '').slice(0, 30), ready: v.readyState, paused: v.paused, time: v.currentTime, duration: v.duration, p: m.scores.player, a: m.scores.ai, phase: m.phase, used: m.skills.wang.used };
+  return { open: c.open, hidden: c.overlay.hidden, skill: c.overlay.dataset.skill, title: document.querySelector('#scTitle').textContent, result: document.querySelector('#scResult').textContent, src: v.currentSrc || '', ready: v.readyState, paused: v.paused, time: v.currentTime, duration: v.duration, p: m.scores.player, a: m.scores.ai, phase: m.phase, used: m.skills.wang.used };
 });
 assert.equal(wangAnim.open, true, '王之爆冲命中后应播放动画');
 assert.equal(wangAnim.hidden, false);
 assert.equal(wangAnim.skill, 'wang');
 assert.equal(wangAnim.title, '王之爆冲');
 assert.match(wangAnim.result, /直接得分/);
-assert.ok(wangAnim.src.startsWith('data:video/mp4;base64,'), '动画视频应已内联');
+assert.match(wangAnim.src, /\/assets\/skills\/wang-blast\.mp4(?:[?#]|$)/, '王之爆冲动画应以独立 MP4 文件加载');
+assert.ok(!wangAnim.src.startsWith('data:'), '不得使用 iOS 微信不支持的 data: 视频');
 assert.ok(wangAnim.ready >= 2, `王之爆冲视频应已加载，readyState=${wangAnim.ready}`);
 assert.equal(wangAnim.paused, false, '王之爆冲视频应在播放');
 assert.ok(wangAnim.time > 0.05, `王之爆冲视频应已开始播放，currentTime=${wangAnim.time}`);
@@ -280,13 +281,14 @@ await sleep(130);
 await page.locator('.skill-btn[data-skill="jiang"]').click(); await sleep(550);
 const jiangAnim = await page.evaluate(() => {
   const c = window.__spin11.SkillCinema, v = c.video, m = window.__spin11.state.match;
-  return { open: c.open, skill: c.overlay.dataset.skill, title: document.querySelector('#scTitle').textContent, result: document.querySelector('#scResult').textContent, src: (v.currentSrc || '').slice(0, 30), ready: v.readyState, paused: v.paused, time: v.currentTime, duration: v.duration, p: m.scores.player, a: m.scores.ai, phase: m.phase, used: m.skills.jiang.used };
+  return { open: c.open, skill: c.overlay.dataset.skill, title: document.querySelector('#scTitle').textContent, result: document.querySelector('#scResult').textContent, src: v.currentSrc || '', ready: v.readyState, paused: v.paused, time: v.currentTime, duration: v.duration, p: m.scores.player, a: m.scores.ai, phase: m.phase, used: m.skills.jiang.used };
 });
 assert.equal(jiangAnim.open, true, '将军拔剑命中后应播放动画');
 assert.equal(jiangAnim.skill, 'jiang');
 assert.equal(jiangAnim.title, '将军拔剑');
 assert.match(jiangAnim.result, /直接得分/);
-assert.ok(jiangAnim.src.startsWith('data:video/mp4;base64,'));
+assert.match(jiangAnim.src, /\/assets\/skills\/general-sword\.mp4(?:[?#]|$)/, '将军拔剑动画应以独立 MP4 文件加载');
+assert.ok(!jiangAnim.src.startsWith('data:'), '不得使用 iOS 微信不支持的 data: 视频');
 assert.ok(jiangAnim.ready >= 2, `将军拔剑视频应已加载，readyState=${jiangAnim.ready}`);
 assert.equal(jiangAnim.paused, false, '将军拔剑视频应在播放');
 assert.ok(jiangAnim.time > 0.05);

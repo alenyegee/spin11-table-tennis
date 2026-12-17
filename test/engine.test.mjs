@@ -71,7 +71,7 @@ test('20 位选手各有独立的抽卡登场特效，华丽度随排名递减�
   assert.equal(DATA.PLAYERS.filter(p => p.fx.tier === 'UR').length, 1);
 });
 
-test('20 张真人头像素材存在，并已内联进单文件 index.html', () => {
+test('20 张真人头像素材存在，并已内联进 index.html', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /window\.TTPhotos\s*=\s*\{/);
   for (const p of DATA.PLAYERS) {
@@ -83,9 +83,11 @@ test('20 张真人头像素材存在，并已内联进单文件 index.html', () 
   assert.ok(html.length > 800000, '内联 20 张真人头像后 index.html 应超过 800KB');
 });
 
-test('两段技能得分动画已整理为通用 MP4，并内联进单文件 index.html', () => {
+test('两段技能得分动画已整理为通用 MP4，并以独立文件加载（兼容微信 / iOS）', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /window\.TTSkillVideos\s*=\s*\{/);
+  assert.match(html, /window\.TTSkillVideosFallback\s*=\s*\{/);
+  assert.ok(!html.includes('data:video/mp4;base64,'), '技能视频不得内联为 data URI：iOS 微信无法可靠播放');
   for (const [key, file, source] of [
     ['wang', 'assets/skills/wang-blast.mp4', 'assets/skills/source/wzbc.mp4'],
     ['jiang', 'assets/skills/general-sword.mp4', 'assets/skills/source/jjbj.mp4']
@@ -94,9 +96,10 @@ test('两段技能得分动画已整理为通用 MP4，并内联进单文件 ind
     assert.ok(existsSync(filePath), `缺少技能动画 ${file}`);
     assert.ok(existsSync(sourcePath), `缺少动画原始素材 ${source}`);
     assert.ok(statSync(filePath).size > 200000, `${file} 过小，疑似转码失败`);
-    assert.ok(html.includes('"' + key + '":"data:video/mp4;base64,'), `index.html 未内联 ${key} 技能动画`);
+    assert.ok(html.includes('"' + key + '":"' + file + '"'), `index.html 未引用 ${key} 的独立视频文件`);
+    assert.ok(html.includes('"https://alenyegee.github.io/spin11-table-tennis/' + file + '"'), `缺少 ${key} 的远程兜底地址`);
   }
-  assert.ok(html.length > 2000000, '内联两段动画后 index.html 应超过 2MB');
+  assert.ok(html.length < 1600000, '视频外置后 index.html 应回落到约 1.2MB，避免微信加载过重');
 });
 
 test('抽卡等概率：20 位选手每个卡位均为 5%，不受排名、等阶或特效影响', () => {

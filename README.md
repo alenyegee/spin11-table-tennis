@@ -1,26 +1,26 @@
 # 旋球十一 SPIN 11
 
-> 单文件 HTML5 Canvas 乒乓球小游戏：抽一位 WTT 世界前十，用旋转拿下第 11 分。
+> 纯静态 HTML5 Canvas 乒乓球小游戏：抽一位 WTT 世界前十，用旋转拿下第 11 分。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-d8ff4f.svg)](LICENSE)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-4bdfff.svg)](https://alenyegee.github.io/spin11-table-tennis/)
 [![Zero runtime dependencies](https://img.shields.io/badge/runtime-zero%20dependencies-8ea8b9.svg)](#技术实现)
 
-**在线试玩**：<https://alenyegee.github.io/spin11-table-tennis/> （GitHub Pages；国内访问速度因网络而异，可把 `index.html` 上传到国内静态托管）  
+**在线试玩**：<https://alenyegee.github.io/spin11-table-tennis/> （GitHub Pages；国内访问速度因网络而异，可把 `index.html` 与 `assets/skills/` 一起上传到国内静态托管）  
 **开源仓库**：<https://github.com/alenyegee/spin11-table-tennis>
 
 ![旋球十一 微信分享封面](share-card.png)
 
-- **即开即玩**：双击 [index.html](index.html) 就能玩；不联网、没有任何外部字体 / 图片 / 音频请求。
+- **即开即玩**：双击 [index.html](index.html) 就能玩（请保持 `assets/skills/` 文件夹同目录）；图片、样式、脚本全部内联，技能动画用同目录 MP4，无外部字体请求，断网也能玩。
 - **移动端优先**：320×568 到桌面 1280×900 自适应；微信内置浏览器可直接运行。
-- **非官方球迷作品**：20 位选手的真人头像来自 WTT 官网公开球员头像；两段技能动画为维护者提供的电视转播片段素材（已转码内联）。两类素材版权均归原权利人，详见 [CREDITS.md](CREDITS.md)。与 WTT / ITTF / 转播方无隶属关系，也未获其赞助或背书。
+- **非官方球迷作品**：20 位选手的真人头像来自 WTT 官网公开球员头像；两段技能动画为维护者提供的电视转播片段素材（已转码为 H.264/AAC 独立文件）。两类素材版权均归原权利人，详见 [CREDITS.md](CREDITS.md)。与 WTT / ITTF / 转播方无隶属关系，也未获其赞助或背书。
 
 ![首页](docs/preview-home.png)
 
 ## 立即体验
 
 ```powershell
-# 方式 A：直接双击 index.html（离线可玩）
+# 方式 A：直接双击 index.html（离线可玩；请保留同目录的 assets/skills/）
 
 # 方式 B：本地 HTTP 预览（推荐用浏览器手机模拟模式）
 npm run serve
@@ -30,10 +30,10 @@ npm run serve
 
 ## 发给微信好友（约 1 分钟）
 
-微信好友点击的是 **HTTPS 链接**，不是本地文件。因此需要把 `index.html` 放到任意静态托管。游戏是纯静态单文件，不需要数据库、后端或构建命令。
+微信好友点击的是 **HTTPS 链接**，不是本地文件。因此需要把游戏目录放到任意静态托管。游戏是纯静态网页（`index.html` + 两个视频文件），不需要数据库、后端或构建命令。
 
-1. 把 [index.html](index.html) 上传到静态托管的根目录；可选同时上传 [share-card.png](share-card.png) 作为封面。
-   也可以直接上传打包好的 [spin11-wechat-share.zip](spin11-wechat-share.zip)（解压后根目录即 `index.html`，另含分享封面、README、CREDITS、LICENSE 与预览图）。
+1. 把 [index.html](index.html) **和 `assets/skills/` 文件夹一起**上传到静态托管的根目录（相对结构不要改）；可选同时上传 [share-card.png](share-card.png) 作为封面。**不要再只上传一个 index.html**，否则本地找不到视频，只能走远程兜底。
+   也可以直接上传打包好的 [spin11-wechat-share.zip](spin11-wechat-share.zip)（解压后根目录即 `index.html`，并含 `assets/skills/`、分享封面、README、CREDITS、LICENSE 与预览图）。
 2. 得到 HTTPS 链接（如 `https://你的域名/`），在微信里打开。
 3. 点击右上角「···」→「发送给朋友」。好友点开链接即可直接玩，进度自动保存在各自的浏览器本地。
 
@@ -46,6 +46,8 @@ npm run serve
 | GitHub Pages | 免费、方便更新；部分网络访问较慢 |
 
 **关于微信分享卡片**：页面已内置 `og:title / description / image`、标题、描述和封面图。游戏内点「分享」时，会识别微信内置浏览器并显示「右上角 ···」引导；普通浏览器可复制链接或调用系统分享。若要在微信聊天窗口里强制指定分享标题、描述、缩略图（JS-SDK 自定义分享），需要**已认证公众号 + 已配置 JS 接口安全域名 + 服务端签名接口**，这部分不能也不应写死在纯静态文件里；当前版本不包含，原生右上角转发即可正常带链接分享。
+
+**微信 / iOS 技能动画播放说明**：技能动画改用同目录 `assets/skills/*.mp4` 独立文件加载，**不再把视频内联为 data URI 或 blob** —— iOS 微信使用的 WKWebView 对 data:/blob: 视频支持不稳定（[WebKit Bug 232076](https://bugs.webkit.org/show_bug.cgi?id=232076)）。同时做了三层兜底：① 无法自动起播时显示「轻触播放得分动画」，点一下即可播放，不会直接关掉动画；② 同目录视频缺失时回退到 GitHub Pages 上的同路径 MP4；③ 视频元素带 `playsinline / webkit-playsinline / x5-playsinline / x5-video-player-type="h5"`，避免被微信原生播放器接管。若更新后微信仍显示旧效果，请关闭页面重新打开，或在链接后加 `?v=2` 绕过微信缓存；**上传时务必连同 `assets/skills/` 一起上传**。
 
 ## 已实现内容
 
@@ -60,12 +62,12 @@ npm run serve
 | 11 分制 | 先到 11 分且领先 2 分胜；10 平后每分换发、此前每 2 分换发；局点 / 10 平提示；10-0、10-9、12-10 等边界均测试通过 |
 | 多种旋球 | 上旋、下旋、左侧旋、右侧旋发球；相持中可用快攻 / 上旋 / 下旋 / 左侧旋 / 右侧旋五种回球；旋转会改变弧线、落台前冲 / 减速与侧拐 |
 | 玩家技能（每场各限 1 次） | **王之爆冲**：相持中可用，75% 直接得分、25% 球飞出界外；**将军拔剑**：相持中可用，55% 直接得分，未命中则被对手防回、回合继续；**遮挡发球**：仅自己发球时可用，60% 直接得分，未命中则被识破、对手接回。三个技能独立计数、每场各 1 次。 |
-| 技能得分动画 | 王之爆冲 / 将军拔剑 **命中并直接得分时**播放对应动画视频（内联 H.264/AAC MP4，带原声、支持点击跳过；动画期间比赛计时冻结，播完自动继续）。**未命中、不得分、遮挡发球得分均不播动画**。 |
+| 技能得分动画 | 王之爆冲 / 将军拔剑 **命中并直接得分时**播放对应动画视频（独立 H.264/AAC MP4 文件，带原声、支持点击/Esc 跳过；动画期间比赛计时冻结，播完自动继续）。**未命中、不得分、遮挡发球得分均不播动画**。微信 / iOS 若拦截自动起播会显示「轻触播放」提示，不会静默跳过。 |
 | 王楚钦专属克制 | 面对王楚钦时，**王之爆冲**与**遮挡发球**两个按钮会被替换为 **「班门弄斧」**（置灰、无任何效果、不消耗次数）；**将军拔剑**仍可正常使用。这是技能栏规则，不影响抽卡概率或隐藏彩蛋提示。 |
 | 真实性补足 | 发球先落己方再落对方；发球擦网后合法落台重发（不计分）；来球需落台后回击；二次落台 / 出界 / 下网判分；马格努斯力 + 空气阻力 + 旋转衰减 + 落台摩擦 + 网带碰撞；选手不同打法与评分；三档难度 |
 | 界面与体验 | 简洁深色球场转播风：首页、抽卡、图鉴、比赛、暂停、赛果、玩法说明、分享引导；推荐球路高亮与旋转提示；合成音效与静音开关；本地生涯记录（场次 / 击败的不同对手 / 最长回合） |
 | 操作 | 手机：点球路按钮 + 球台左右拖动微调站位；桌面：键鼠均可；详细操作见下 |
-| 性能 / 兼容 | 单 HTML、无依赖、无外链、可离线；Canvas 按 DPR（上限 2）渲染；支持 `prefers-reduced-motion`；安全区 `env(safe-area-inset-*)` 适配 |
+| 性能 / 兼容 | HTML + 2 个本地 MP4、无第三方依赖、正常部署不请求外网、可离线；Canvas 按 DPR（上限 2）渲染；支持 `prefers-reduced-motion`；安全区 `env(safe-area-inset-*)` 适配 |
 
 ### 画面预览
 
@@ -140,7 +142,7 @@ npm run serve
 
 - **时间口径**：WTT 世界乒联 **2026 年第 51 周**世界排名，**2026-12-14 更新**；本项目于 2026-12-16 核对。
 - **来源**：WTT 世界乒联发布的第 51 周男女单打世界排名 1–10 图，见光明网转载报道所附排名图：[世界乒联最新排名：王楚钦上升一位至第二，日本选手松岛辉空排名第一；孙颖莎 WTT 总决赛女单夺冠后重返第一](https://m.gmw.cn/2026-12/14/content_1304595081.htm)。
-- 世界排名会每周变化；本作是离线单文件，不会联网刷新。需要更新时改 [src/data.js](src/data.js) 的 `PLAYERS`，再运行 `node build.mjs` 即可。
+- 世界排名会每周变化；本作是离线静态网页（视频随目录提供），不会联网刷新排名。需要更新时改 [src/data.js](src/data.js) 的 `PLAYERS`，再运行 `node build.mjs` 即可。
 
 **男单 TOP 10**
 
@@ -187,27 +189,27 @@ npm run serve
 - **规则与 AI**：`src/engine.js` 的 `Match` 类管理发球轮换、擦网重发、分数、局点、统计；AI 按选手 `style` 与 `rating` 调整选球、落点、失误率和移动速度；三档难度改变失误与回球压迫；长回合疲劳系数控制节奏。
 - **UI / 音效**：`src/app.js` 负责页面状态、图鉴、对战界面、玩家技能栏、得分动画层、输入与本地存储；`src/effects.js` 负责 20 种粒子形状的 Canvas 绘制、抽卡爆闪层与专属登场秀；`Sound.play('pull')` 按每位选手的 `fx.notes / wave / tempo` 合成独立音符动机；`skillWang / skillSword / skillHide / skillFail` 为技能合成音效。
 - **玩家技能**：`src/engine.js` 的 `Match.canUseSkill(key)` / `useSkill(key)` 负责使用时机、每场一次的消耗、概率判定与“班门弄斧”规则，技能结果通过 `skill` 事件交给 UI 显示提示、播放音效并更新按钮；`pressSkill` 在本次点击/按键手势内同步处理技能事件，命中时可直接起播得分动画；概率阈值与边界在 `test/engine.test.mjs` 中有定向测试和大样本校验。
-- **技能得分动画**：`SkillCinema` 用 `<video playsinline>` 播放内嵌的 `window.TTSkillVideos.wang / .jiang`（data URI MP4）。只有 `王之爆冲` / `将军拔剑` 的 `skill` 事件为 `success`（引擎同时判定直接得分）时调用；未命中（出界或被防回）不会进入该层，遮挡发球得分也不播。动画期间主循环冻结引擎计时与普通输入，播放结束（`ended`）或点击 / 按 `Esc` 跳过后自动继续；动画音轨遵循游戏静音设置，若移动端禁止带声起播会自动静音重试，保证动画照常播放。
+- **技能得分动画**：`SkillCinema` 用 `<video playsinline webkit-playsinline x5-playsinline>` 播放 `window.TTSkillVideos` 中的独立文件（`assets/skills/wang-blast.mp4` / `assets/skills/general-sword.mp4`）；缺失时按 `window.TTSkillVideosFallback` 回退到 GitHub Pages 同路径资源。**不内联 data:video、不使用 blob:video**，以兼容 iOS 微信 WebKit。只有 `王之爆冲` / `将军拔剑` 的 `skill` 事件为 `success`（引擎同时判定直接得分）时调用；未命中（出界或被防回）不会进入该层，遮挡发球得分也不播。动画期间主循环冻结引擎计时与普通输入，播放结束（`ended`）或点击 / 按 `Esc` 跳过后自动继续；动画音轨遵循游戏静音设置：带声起播被拒时先静音重试，仍失败则保持画面并显示「轻触播放」，用户轻触后重新调用 `play()`，不会自动关闭。
 - **抽卡概率**：`src/data.js` 的 `drawOpponents()` 对全部 20 人做 Fisher–Yates 洗牌后不放回取 3 张；每个卡位都是 `1/20 = 5%`。代码中**不存在**按等阶、排名或 UR 身份加权的抽卡配置；`test/engine.test.mjs` 用 12 万轮确定性模拟逐人、逐卡位验证均匀性（允许约 ±5% 的统计误差范围内）。
 - **真人头像流水线**：`assets/players/<id>.webp` 保留 20 张优化后的透明底头像（源图与授权说明见 [CREDITS.md](CREDITS.md)）；`node build.mjs` 会把它们转成 data URL 内联为 `window.TTPhotos`，所以即使只拿走一个 [index.html](index.html) 也能离线看到所有真人头像。
-- **单文件产物**：`node build.mjs` 把 `src/styles.css`、五段脚本、20 张头像与 2 段转码后的得分动画内联进模板，生成约 2.6 MB 的 [index.html](index.html)；没有外链资源。
+- **静态产物**：`node build.mjs` 把 `src/styles.css`、五段脚本与 20 张头像内联进模板，生成约 1.17 MB 的 [index.html](index.html)；两段得分动画作为 `assets/skills/*.mp4` 独立文件随目录提供（部署 zip 已包含），HTML 中只写入相对 URL 与 GitHub Pages 兜底 URL。相比内联版首屏体积减半，也避免了 iOS 微信不能播 data URI 视频的问题。
 
 ### 目录结构
 
 ```text
 .
-├─ index.html                 ★ 最终单文件游戏，可直接部署 / 双击离线玩
+├─ index.html                 ★ 最终游戏入口（与 assets/skills/ 一起部署 / 双击离线玩）
 ├─ share-card.png             600×600 微信分享封面（可选上传）
-├─ spin11-wechat-share.zip    发布快照：index.html + 封面 + README / CREDITS / LICENSE + 预览图
+├─ spin11-wechat-share.zip    发布快照：index.html + assets/skills/ + 封面 + README / CREDITS / LICENSE + 预览图
 ├─ README.md
 ├─ CREDITS.md                 真人头像与技能动画的来源、链接与授权边界
 ├─ LICENSE                    MIT
 ├─ .gitignore
 ├─ package.json               仅开发脚本（游戏运行不依赖 Node / npm）
-├─ build.mjs                  零依赖内联打包脚本
+├─ build.mjs                  零依赖打包脚本（内联脚本/头像，生成视频相对引用）
 ├─ assets/
 │  ├─ players/                20 张透明底真人头像 WebP（内联前源文件）
-│  └─ skills/                 技能得分动画：wang-blast.mp4 / general-sword.mp4（H.264/AAC，内联前）
+│  └─ skills/                 技能得分动画：wang-blast.mp4 / general-sword.mp4（H.264/AAC，随 index 一起部署）
 │     └─ source/              用户提供的原始文件：wzbc.mp4 / jjbj.mp4（HEVC/AAC，保留备查）
 ├─ src/
 │  ├─ index.template.html     页面骨架
@@ -218,8 +220,9 @@ npm run serve
 │  ├─ effects.js              抽卡专属特效 / 登场秀（Canvas 粒子 + 20 种形状）
 │  └─ app.js                  界面 / 连线 / 音效 / 输入
 ├─ test/
-│  ├─ engine.test.mjs         18 项规则 / 物理 / 数据 / 素材 / 技能 / 动画内联单元测试
+│  ├─ engine.test.mjs         18 项规则 / 物理 / 数据 / 素材 / 技能 / 动画外置兼容单元测试
 │  ├─ ui-smoke.mjs            Playwright 真实浏览器点击 / 拖动 / 键盘冒烟测试
+│  ├─ ui-mobile-touch.mjs     手机触屏仿真：验证 tap 不穿透遮罩、自动起播被拒时轻触恢复
 │  ├─ sim-bot.mjs             无头整局模拟与平衡统计
 │  └─ serve.mjs               本地静态预览服务器
 └─ docs/                      预览截图
@@ -234,12 +237,14 @@ node build.mjs              # 重新生成 index.html
 npm test                    # 引擎单测（无需安装依赖）
 npm install                 # 仅 UI 测试需要 playwright-core（不下载浏览器）
 npm run test:ui             # 用系统 Chrome / Edge 跑真实界面冒烟测试
+npm run test:mobile         # 手机触屏仿真：技能动画 tap / 轻触播放 / 跳过
 npm run make:share          # 重新生成 600×600 微信分享封面（可选）
 node test/sim-bot.mjs 50    # 无头平衡模拟（可选）
 ```
 
 - 已验证环境：Windows、Node v26、系统 Chrome；`npm run test:ui` 可用 `CHROME_PATH` 指定浏览器路径。
-- 已通过：**引擎、素材、等概率抽卡、技能与动画内联单元测试 18/18**、**浏览器 UI 冒烟测试**（真人头像 / 不剧透图鉴 / 抽卡专属特效 / 隐藏 UR 登场 / 玩家技能 / 王楚钦班门弄斧 / 得分动画播放与跳过 / 对战 / 暂停 / 键盘发球 / 拖动站位 / 返回首页）。
+- 已通过：**引擎、素材、等概率抽卡、技能与动画外置兼容单元测试 18/18**、**浏览器 UI 冒烟测试**（真人头像 / 不剧透图鉴 / 抽卡专属特效 / 隐藏 UR 登场 / 玩家技能 / 王楚钦班门弄斧 / 独立 MP4 得分动画播放与跳过 / 对战 / 暂停 / 键盘发球 / 拖动站位 / 返回首页）；另验证了「自动起播被拒 → 轻触播放」与「首选视频 404 → 兜底地址」两条微信兼容路径。
+- **手机触屏回归测试通过**（`npm run test:mobile`，390×844 移动仿真 + 微信 UA）：tap 技能按钮后动画不会被同一手势后续 click 穿透关闭；自动起播被拦截时显示「轻触播放得分动画」，再次轻触后正常续播。
 - 已人工核对 320×568、360×640、390×844、430×932、1280×900 视口的截图；无脚本报错、无横向溢出。
 - 数据与算法说明：力量 / 旋转数值是面向“好上手、有来回”的游戏调校，并非职业比赛测量数据；AI 与玩家共用同一套物理与规则。
 
