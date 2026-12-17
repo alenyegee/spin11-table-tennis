@@ -173,20 +173,23 @@ const blockedTry = await page.evaluate(() => {
   return { before, after: { p: m.scores.player, a: m.scores.ai, w: m.skills.wang.used, h: m.skills.hide.used } };
 });
 assert.deepEqual(blockedTry.after, blockedTry.before, '班门弄斧必须无任何效果');
-// 将军拔剑：把状态设为对手来球，再通过 UI 点击（概率结果由单元测试覆盖）
+// 将军拔剑：把状态设为对手来球；强制未命中，验证“不得分就不播动画”
 await page.evaluate(() => {
   const m = window.__spin11.state.match;
   m.setupServe('player', false); m.phase = 'rally'; m.player.hitY = -5; m.ai.hitY = 5;
+  m.rng = () => 0.9;
   m.ball = { x: 0.1, y: -0.65, z: 3, vx: 0, vy: 0, vz: 0, top: 0, side: 0, lastHit: 'ai', validBounce: true, isServe: false, dead: false, targetX: 0.1, age: 0, sinceHit: 0.2, bounces: 1, netTouch: false, error: null };
 });
 await sleep(130);
 assert.equal(await page.locator('.skill-btn[data-skill="jiang"]').isEnabled(), true, '对王楚钦时将军拔剑应可用');
 await page.locator('.skill-btn[data-skill="jiang"]').click(); await sleep(180);
 await page.screenshot({ path: join(outDir, '07-skills-vs-wang.png') });
+assert.equal(await page.evaluate(() => window.__spin11.SkillCinema.open), false, '将军拔剑未命中不得播放动画');
+assert.deepEqual(await page.evaluate(() => { const m = window.__spin11.state.match; return { p: m.scores.player, a: m.scores.ai }; }), { p: 0, a: 0 });
 assert.equal(await page.evaluate(() => window.__spin11.state.match.skills.jiang.used), true, '点击将军拔剑后本场次数应消耗');
 assert.match(await page.locator('.skill-btn[data-skill="jiang"]').innerText(), /已使用/);
 assert.equal(await page.locator('.skill-btn[data-skill="jiang"]').isDisabled(), true);
-await page.evaluate(() => { window.__spin11.state.match.setupServe('player', false); });
+await page.evaluate(() => { window.__spin11.state.match.setupServe('player', false); window.__spin11.state.match.rng = Math.random; });
 await sleep(110);
 assert.match(await page.locator('.skill-btn[data-skill="hide"]').innerText(), /班门弄斧/);
 checkNoErrors('对王楚钦的技能限制');
@@ -211,19 +214,23 @@ await page.click('#btnQuitMatch'); await sleep(300);
 assert.equal(await page.locator('#app').getAttribute('data-screen'), 'home');
 checkNoErrors('比赛控制');
 
-// 7. 对非王楚钦对手：三个技能正常显示；遮挡发球与王之爆冲可通过 UI 使用且只能一次
+// 7. 对非王楚钦对手：三技能正常显示；遮挡发球得分无动画；王之爆冲/将军拔剑命中才播视频动画
 await page.evaluate(() => window.__spin11.startMatch(window.__spin11.DATA.BY_ID.sora)); await sleep(350);
-await page.evaluate(() => { const m = window.__spin11.state.match; m.setupServe('player', false); }); await sleep(130);
+await page.evaluate(() => { const m = window.__spin11.state.match; m.setupServe('player', false); m.rng = () => 0.1; }); await sleep(130);
 const vsOther = await page.locator('.skill-btn').evaluateAll(btns => btns.map(b => ({ key: b.dataset.skill, text: b.innerText.replace(/\n/g, ' | '), disabled: b.disabled, blocked: b.classList.contains('is-blocked') })));
 assert.ok(vsOther.every(x => !x.blocked), '对非王楚钦对手不应出现班门弄斧');
 assert.match(vsOther.find(x => x.key === 'hide').text, /遮挡发球/);
 assert.equal(vsOther.find(x => x.key === 'hide').disabled, false, '己方发球时遮挡发球应可用');
 assert.equal(vsOther.find(x => x.key === 'wang').disabled, true, '发球等待时相持技能不可用');
+// 遮挡发球强制命中（rng 0.1 < 0.60）：直接得分，但只有另外两个技能配有动画
 await page.locator('.skill-btn[data-skill="hide"]').click(); await sleep(220);
 assert.equal(await page.evaluate(() => window.__spin11.state.match.skills.hide.used), true, '点击遮挡发球后次数应消耗');
+assert.equal(await page.evaluate(() => window.__spin11.SkillCinema.open), false, '遮挡发球得分不播放视频动画');
+assert.deepEqual(await page.evaluate(() => { const m = window.__spin11.state.match; return { p: m.scores.player, a: m.scores.ai }; }), { p: 1, a: 0 });
 assert.match(await page.locator('.skill-btn[data-skill="hide"]').innerText(), /已使用/);
 assert.equal(await page.locator('.skill-btn[data-skill="hide"]').isDisabled(), true);
-// 再摆一次对手来球的相持状态，点击王之爆冲；无论命中还是出界，技能次数都必须消耗
+
+// 王之爆冲强制命中（rng 0.1 < 0.75）：直接得分 + 播放嵌入的视频动画
 await page.evaluate(() => {
   const m = window.__spin11.state.match;
   m.setupServe('player', false); m.phase = 'rally'; m.player.hitY = -5; m.ai.hitY = 5;
@@ -231,14 +238,74 @@ await page.evaluate(() => {
 });
 await sleep(130);
 assert.equal(await page.locator('.skill-btn[data-skill="wang"]').isEnabled(), true, '对手来球时王之爆冲应可用');
-await page.locator('.skill-btn[data-skill="wang"]').click(); await sleep(220);
-await page.screenshot({ path: join(outDir, '09-skills-used.png') });
-assert.equal(await page.evaluate(() => window.__spin11.state.match.skills.wang.used), true, '点击王之爆冲后次数应消耗');
+await page.locator('.skill-btn[data-skill="wang"]').click(); await sleep(550);
+const wangAnim = await page.evaluate(() => {
+  const c = window.__spin11.SkillCinema, v = c.video, m = window.__spin11.state.match;
+  return { open: c.open, hidden: c.overlay.hidden, skill: c.overlay.dataset.skill, title: document.querySelector('#scTitle').textContent, result: document.querySelector('#scResult').textContent, src: (v.currentSrc || '').slice(0, 30), ready: v.readyState, paused: v.paused, time: v.currentTime, duration: v.duration, p: m.scores.player, a: m.scores.ai, phase: m.phase, used: m.skills.wang.used };
+});
+assert.equal(wangAnim.open, true, '王之爆冲命中后应播放动画');
+assert.equal(wangAnim.hidden, false);
+assert.equal(wangAnim.skill, 'wang');
+assert.equal(wangAnim.title, '王之爆冲');
+assert.match(wangAnim.result, /直接得分/);
+assert.ok(wangAnim.src.startsWith('data:video/mp4;base64,'), '动画视频应已内联');
+assert.ok(wangAnim.ready >= 2, `王之爆冲视频应已加载，readyState=${wangAnim.ready}`);
+assert.equal(wangAnim.paused, false, '王之爆冲视频应在播放');
+assert.ok(wangAnim.time > 0.05, `王之爆冲视频应已开始播放，currentTime=${wangAnim.time}`);
+assert.deepEqual([wangAnim.p, wangAnim.a], [2, 0]);
+assert.equal(wangAnim.phase, 'point_over');
+assert.equal(wangAnim.used, true);
+await page.screenshot({ path: join(outDir, '09-wang-cinema.png') });
+// 动画播放期间比赛计时冻结；点击任意处可跳过
+const frozen1 = await page.evaluate(() => ({ phase: window.__spin11.state.match.phase, timer: window.__spin11.state.match.phaseTimer, p: window.__spin11.state.match.scores.player }));
+await sleep(550);
+const frozen2 = await page.evaluate(() => ({ phase: window.__spin11.state.match.phase, timer: window.__spin11.state.match.phaseTimer, p: window.__spin11.state.match.scores.player, open: window.__spin11.SkillCinema.open }));
+assert.equal(frozen2.open, true);
+assert.equal(frozen2.phase, frozen1.phase);
+assert.ok(Math.abs(frozen2.timer - frozen1.timer) < 0.02, '技能动画期间不应推进到下一分');
+assert.equal(frozen2.p, frozen1.p);
+await page.locator('#skillCinema').click({ position: { x: 12, y: 300 } }); await sleep(450);
+assert.equal(await page.evaluate(() => window.__spin11.SkillCinema.open), false, '点击应能跳过技能动画');
+assert.equal(await page.locator('#skillCinema').getAttribute('hidden'), '');
 assert.match(await page.locator('.skill-btn[data-skill="wang"]').innerText(), /已使用/);
 assert.equal(await page.locator('.skill-btn[data-skill="wang"]').isDisabled(), true);
-checkNoErrors('玩家技能 UI');
-await page.click('#btnGamePause'); await sleep(150);
-await page.click('#btnQuitMatch'); await sleep(250);
+
+// 将军拔剑强制命中（rng 0.1 < 0.55）：直接得分 + 另一段视频动画；让视频自然播完自动关闭
+await page.evaluate(() => {
+  const m = window.__spin11.state.match;
+  m.setupServe('player', false); m.phase = 'rally'; m.player.hitY = -5; m.ai.hitY = 5;
+  m.ball = { x: 0.1, y: -0.65, z: 3, vx: 0, vy: 0, vz: 0, top: 0, side: 0, lastHit: 'ai', validBounce: true, isServe: false, dead: false, targetX: 0.1, age: 0, sinceHit: 0.2, bounces: 1, netTouch: false, error: null };
+});
+await sleep(130);
+await page.locator('.skill-btn[data-skill="jiang"]').click(); await sleep(550);
+const jiangAnim = await page.evaluate(() => {
+  const c = window.__spin11.SkillCinema, v = c.video, m = window.__spin11.state.match;
+  return { open: c.open, skill: c.overlay.dataset.skill, title: document.querySelector('#scTitle').textContent, result: document.querySelector('#scResult').textContent, src: (v.currentSrc || '').slice(0, 30), ready: v.readyState, paused: v.paused, time: v.currentTime, duration: v.duration, p: m.scores.player, a: m.scores.ai, phase: m.phase, used: m.skills.jiang.used };
+});
+assert.equal(jiangAnim.open, true, '将军拔剑命中后应播放动画');
+assert.equal(jiangAnim.skill, 'jiang');
+assert.equal(jiangAnim.title, '将军拔剑');
+assert.match(jiangAnim.result, /直接得分/);
+assert.ok(jiangAnim.src.startsWith('data:video/mp4;base64,'));
+assert.ok(jiangAnim.ready >= 2, `将军拔剑视频应已加载，readyState=${jiangAnim.ready}`);
+assert.equal(jiangAnim.paused, false, '将军拔剑视频应在播放');
+assert.ok(jiangAnim.time > 0.05);
+assert.ok(jiangAnim.duration > wangAnim.duration, '将军拔剑应使用另一段更长的动画');
+assert.deepEqual([jiangAnim.p, jiangAnim.a], [3, 0]);
+assert.equal(jiangAnim.phase, 'point_over');
+assert.equal(jiangAnim.used, true);
+await page.screenshot({ path: join(outDir, '10-jiang-cinema.png') });
+await page.waitForFunction(() => { const v = window.__spin11.SkillCinema.video; return v.readyState >= 2 && isFinite(v.duration) && v.duration > 0.5; }, null, { timeout: 4000 });
+await page.evaluate(() => { const v = window.__spin11.SkillCinema.video; v.currentTime = Math.max(0, v.duration - 0.25); });
+await sleep(900);
+assert.equal(await page.evaluate(() => window.__spin11.SkillCinema.open), false, '视频播放完毕后应自动关闭动画');
+assert.equal(await page.locator('#skillCinema').getAttribute('hidden'), '');
+assert.equal(await page.evaluate(() => window.__spin11.SkillCinema.video.paused), true);
+assert.match(await page.locator('.skill-btn[data-skill="jiang"]').innerText(), /已使用/);
+checkNoErrors('玩家技能 UI / 得分动画');
+await page.click('#btnGamePause'); await sleep(180);
+assert.equal(await page.evaluate(() => window.__spin11.state.pauseOpen), true);
+await page.click('#btnQuitMatch'); await sleep(260);
 assert.equal(await page.locator('#app').getAttribute('data-screen'), 'home');
 
 // 8. 图鉴：真人头像；不出现任何稀有度/UR 提示；点击王楚钦不触发特效；可直接挑战
@@ -254,7 +321,7 @@ assert.ok(!/\bUR\b|稀有度|唯一|UR 王/.test(rosterText), '图鉴不应提�
 await page.locator('.roster-card[data-id="sys"]').click(); await sleep(160);
 assert.equal(await page.locator('#rdName').innerText(), '孙颖莎');
 assert.equal(await page.locator('#rdAvatar img').evaluate(img => img.naturalWidth > 0), true);
-await page.screenshot({ path: join(outDir, '10-roster.png') });
+await page.screenshot({ path: join(outDir, '11-roster.png') });
 await page.click('#rosterTabs button[data-gender="M"]'); await sleep(220);
 await page.locator('.roster-card[data-id="wangcq"]').click(); await sleep(550);
 assert.equal(await page.evaluate(() => window.__spin11.Showcase.open), false, '图鉴里点王楚钦不应触发/提示 UR 特效');
@@ -274,5 +341,5 @@ await page.click('#btnRosterBack'); await sleep(220);
 assert.equal(await page.locator('#app').getAttribute('data-screen'), 'home');
 checkNoErrors('收尾');
 
-console.log('UI smoke passed: 真人抽卡 / 排名主题特效 / 隐藏彩蛋 / 不剧透图鉴 / 玩家技能 / 对战 / 暂停 / 键盘 / 拖动');
+console.log('UI smoke passed: 真人抽卡 / 排名主题特效 / 隐藏彩蛋 / 不剧透图鉴 / 玩家技能 / 得分动画 / 对战 / 暂停 / 键盘 / 拖动');
 await browser.close();

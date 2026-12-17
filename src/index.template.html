@@ -368,6 +368,24 @@
       <div class="ps-announce" id="psAnnounce" aria-live="assertive"></div>
     </div>
 
+    <!-- 技能得分动画：仅在王之爆冲 / 将军拔剑命中并直接得分时播放 -->
+    <div class="skill-cinema" id="skillCinema" hidden role="dialog" aria-modal="true" aria-label="技能得分动画" tabindex="-1">
+      <div class="sc-bg" aria-hidden="true"></div>
+      <button class="sc-close" id="scClose" type="button" aria-label="跳过技能动画">×</button>
+      <div class="sc-header">
+        <div class="sc-kicker"><span></span><b>SKILL CUT-IN</b><span></span></div>
+        <h2 class="sc-title" id="scTitle">王之爆冲</h2>
+        <p class="sc-sub" id="scSub">WANG BLAST</p>
+      </div>
+      <div class="sc-stage">
+        <video class="sc-video" id="skillVideo" playsinline webkit-playsinline preload="auto" aria-label="技能得分动画"></video>
+      </div>
+      <div class="sc-foot">
+        <strong class="sc-result" id="scResult">直接得分！</strong>
+        <span class="sc-skip">点击任意处跳过 <i>→</i></span>
+      </div>
+    </div>
+
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <div class="rotate-hint" id="rotateHint"><span>↻</span> 横竖屏都好玩，竖屏体验更佳</div>
   </div>
@@ -376,6 +394,9 @@
 
   <script>
 /*__PHOTOS__*/
+  </script>
+  <script>
+/*__SKILLVIDEOS__*/
   </script>
   <script>
 /*__DATA__*/

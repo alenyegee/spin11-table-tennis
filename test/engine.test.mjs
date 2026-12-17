@@ -83,6 +83,22 @@ test('20 张真人头像素材存在，并已内联进单文件 index.html', () 
   assert.ok(html.length > 800000, '内联 20 张真人头像后 index.html 应超过 800KB');
 });
 
+test('两段技能得分动画已整理为通用 MP4，并内联进单文件 index.html', () => {
+  const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+  assert.match(html, /window\.TTSkillVideos\s*=\s*\{/);
+  for (const [key, file, source] of [
+    ['wang', 'assets/skills/wang-blast.mp4', 'assets/skills/source/wzbc.mp4'],
+    ['jiang', 'assets/skills/general-sword.mp4', 'assets/skills/source/jjbj.mp4']
+  ]) {
+    const filePath = join(ROOT, file), sourcePath = join(ROOT, source);
+    assert.ok(existsSync(filePath), `缺少技能动画 ${file}`);
+    assert.ok(existsSync(sourcePath), `缺少动画原始素材 ${source}`);
+    assert.ok(statSync(filePath).size > 200000, `${file} 过小，疑似转码失败`);
+    assert.ok(html.includes('"' + key + '":"data:video/mp4;base64,'), `index.html 未内联 ${key} 技能动画`);
+  }
+  assert.ok(html.length > 2000000, '内联两段动画后 index.html 应超过 2MB');
+});
+
 test('抽卡等概率：20 位选手每个卡位均为 5%，不受排名、等阶或特效影响', () => {
   assert.equal(DATA.RARITY_WEIGHT, undefined, '不应再存在按等阶加权的抽卡配置');
   assert.equal(DATA.TIERS, undefined, '抽卡逻辑不应依赖稀有度等阶');

@@ -181,6 +181,70 @@
   var FX = window.SpinFXKit.createFX({ app: app, Sound: Sound });
   var Showcase = window.SpinFXKit.createShowcase({ app: app, Sound: Sound, photoOf: photoOf });
 
+  // ═════════════════════════ 技能得分动画（仅王之爆冲 / 将军拔剑命中时播放） ═════════════════════════
+  var SKILL_CINEMA_META = {
+    wang: { title: '王之爆冲', sub: 'WANG BLAST', result: '直接得分！' },
+    jiang: { title: '将军拔剑', sub: "GENERAL'S SWORD", result: '一剑封喉 · 直接得分！' }
+  };
+  var SkillCinema = {
+    overlay: $('#skillCinema'), video: $('#skillVideo'), titleEl: $('#scTitle'), subEl: $('#scSub'), resultEl: $('#scResult'),
+    open: false, key: null, currentSrcKey: null, restoreFocus: null, safetyTimer: null,
+    init: function () {
+      var self = this;
+      this.video.addEventListener('ended', function () { if (self.open) self.finish(); });
+      this.video.addEventListener('error', function () { if (self.open) self.finish(); });
+      this.overlay.addEventListener('click', function () { if (self.open) self.skip(); });
+    },
+    play: function (key) {
+      var meta = SKILL_CINEMA_META[key];
+      var src = window.TTSkillVideos && window.TTSkillVideos[key];
+      if (!meta || !src) return false;
+      if (this.open) this.finish();
+      this.key = key; this.open = true;
+      this.overlay.dataset.skill = key;
+      this.overlay.setAttribute('aria-label', meta.title + ' 技能得分动画');
+      this.titleEl.textContent = meta.title; this.subEl.textContent = meta.sub; this.resultEl.textContent = meta.result;
+      this.overlay.hidden = false; void this.overlay.offsetWidth; this.overlay.classList.add('show');
+      this.restoreFocus = document.activeElement;
+      var video = this.video;
+      if (this.currentSrcKey !== key) { video.src = src; this.currentSrcKey = key; video.load(); }
+      else { try { video.currentTime = 0; } catch (err) { /* ignore */ } }
+      video.muted = !state.soundOn;
+      var self = this;
+      var attempt = null;
+      try { attempt = video.play(); } catch (err) { attempt = null; }
+      if (attempt && attempt.catch) {
+        attempt.catch(function () {
+          if (!self.open || self.key !== key) return;
+          // 移动端若不允许带声音起播：静音重试，动画仍然完整播放。
+          try {
+            video.muted = true;
+            var retry = video.play();
+            if (retry && retry.catch) retry.catch(function () { if (self.open) self.finish(); });
+          } catch (err) { self.finish(); }
+        });
+      } else if (!attempt) {
+        // 极老旧浏览器不支持 Promise 时，仍需尽快继续比赛；error / ended 会兜底关闭。
+      }
+      clearTimeout(this.safetyTimer);
+      this.safetyTimer = setTimeout(function () { if (self.open) self.finish(); }, 15000);
+      try { this.overlay.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
+      return true;
+    },
+    finish: function () {
+      if (!this.open) return;
+      this.open = false;
+      clearTimeout(this.safetyTimer);
+      try { this.video.pause(); } catch (err) { /* ignore */ }
+      this.overlay.classList.remove('show');
+      this.overlay.hidden = true;
+      try { this.video.currentTime = 0; } catch (err) { /* ignore */ }
+      if (this.restoreFocus && this.restoreFocus.focus) { try { this.restoreFocus.focus({ preventScroll: true }); } catch (err) { /* ignore */ } }
+    },
+    skip: function () { this.finish(); },
+    closeImmediate: function () { this.finish(); }
+  };
+
   // ═════════════════════════ 首页 / 难度 / 图鉴 ═════════════════════════
   function playerGenderLabel(p) { return p.gender === 'M' ? '男单' : '女单'; }
   function updateCareerUI() {
@@ -377,6 +441,7 @@
   function goHome() {
     if (state.screen === 'game') { state.match = null; state.paused = true; }
     if (Showcase.open) Showcase.closeImmediate();
+    if (SkillCinema.open) SkillCinema.closeImmediate();
     setScreen('home'); Sound.play('click');
   }
   function syncGameLayout() {
@@ -522,6 +587,7 @@
     if (!opponent) return;
     Sound.ensure(); Sound.play('click');
     if (Showcase.open) Showcase.closeImmediate();
+    if (SkillCinema.open) SkillCinema.closeImmediate();
     $('#pauseModal').hidden = true; $('#matchResult').hidden = true; $('#howModal').hidden = true; $('#shareModal').hidden = true;
     state.matchToken++;
     state.opponent = opponent; state.paused = false; state.pauseOpen = false; state.matchOverShown = false;
@@ -553,6 +619,7 @@
   }
   function quitMatch() {
     $('#pauseModal').hidden = true; $('#matchResult').hidden = true;
+    if (SkillCinema.open) SkillCinema.closeImmediate();
     state.pauseOpen = false; state.paused = true; state.match = null; state.matchToken++;
     setScreen('home'); Sound.play('click');
   }
@@ -594,9 +661,10 @@
   }
   function handleSkillEvent(e) {
     if (e.success) {
-      if (e.key === 'hide') Sound.play('skillHide');
-      else if (e.key === 'wang') Sound.play('skillWang');
-      else Sound.play('skillSword');
+      if (e.key === 'wang' || e.key === 'jiang') {
+        // 命中得分才播动画；动画自带声音，没有内嵌视频时才退回合成音效。
+        if (!SkillCinema.play(e.key)) Sound.play(e.key === 'wang' ? 'skillWang' : 'skillSword');
+      } else if (e.key === 'hide') Sound.play('skillHide');
       return;
     }
     if (e.key === 'jiang') {
@@ -661,7 +729,7 @@
     }
   }
   function pressShot(type) {
-    var m = state.match; if (!m || state.screen !== 'game' || state.paused || state.matchOverShown) return;
+    var m = state.match; if (!m || state.screen !== 'game' || state.paused || state.matchOverShown || SkillCinema.open) return;
     Sound.ensure();
     var res = m.playerShoot(type);
     if (res.ok) {
@@ -673,11 +741,12 @@
     }
   }
   function pressSkill(key) {
-    var m = state.match; if (!m || state.screen !== 'game' || state.paused || state.matchOverShown) return;
+    var m = state.match; if (!m || state.screen !== 'game' || state.paused || state.matchOverShown || SkillCinema.open) return;
     Sound.ensure();
     var res = m.useSkill(key);
     if (!res.ok) return;
-    // 技能触发的声音、提示与得分由引擎事件统一处理。
+    // 在本次手势内同步处理技能事件：命中时可立即起播动画（并保留用户手势带来的音频许可）。
+    handleEngineEvents(m.drainEvents());
   }
   function updateGameUI(dt) {
     var m = state.match; if (!m) return;
@@ -894,6 +963,10 @@
     // 专属登场秀点击 / Escape
     $('#pullShowcase').addEventListener('click', function () { if (Showcase.open) Showcase.hide(); });
     document.addEventListener('keydown', function (e) {
+      if (SkillCinema.open) {
+        if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); SkillCinema.skip(); }
+        return;
+      }
       if (Showcase.open) {
         if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); Showcase.hide(); }
         return;
@@ -952,10 +1025,10 @@
       R.drawHero($('#heroCanvas'), now / 1000, DATA.BY_ID.wangcq);
     } else if (state.screen === 'game' && state.match) {
       var m = state.match;
-      if (!state.paused) {
+      if (!state.paused && !SkillCinema.open) {
         acc += dt;
         var steps = 0;
-        while (acc >= engineStep && steps < 8 && !state.paused) {
+        while (acc >= engineStep && steps < 8 && !state.paused && !SkillCinema.open) {
           acc -= engineStep; steps++;
           m.update(engineStep);
           handleEngineEvents(m.drainEvents());
@@ -963,7 +1036,7 @@
         if (steps >= 8) acc = 0;
       }
       if (!gameRenderer) gameRenderer = new R.GameRenderer($('#gameCanvas'));
-      gameRenderer.draw(m, state.paused ? 0 : dt);
+      gameRenderer.draw(m, (state.paused || SkillCinema.open) ? 0 : dt);
       updateGameUI(state.paused ? 0 : dt);
     }
     FX.draw();
@@ -978,7 +1051,7 @@
       state.career = { played: Number(saved.played) || 0, wins: Array.isArray(saved.wins) ? saved.wins : [], bestRally: Number(saved.bestRally) || 0 };
     }
     updateSoundButtons(); setDifficulty(1, true); updateCareerUI();
-    FX.init(); Showcase.init();
+    FX.init(); Showcase.init(); SkillCinema.init();
     // 准备首屏
     renderRoster();
     bindEvents();
@@ -989,10 +1062,10 @@
 
   // 暴露少量调试 / 自动化测试入口（不影响正常玩法）
   window.__spin11 = {
-    state: state, DATA: DATA, Engine: E, Sound: Sound, FX: FX, Showcase: Showcase,
+    state: state, DATA: DATA, Engine: E, Sound: Sound, FX: FX, Showcase: Showcase, SkillCinema: SkillCinema,
     startMatch: startMatch, setScreen: setScreen, prepareDraw: prepareDraw, flipCard: flipCard,
     selectRosterPlayer: selectRosterPlayer, openRoster: openRoster, openPause: openPause, resumeGame: resumeGame,
-    pressShot: pressShot, getRenderer: function () { return gameRenderer; }
+    pressShot: pressShot, pressSkill: pressSkill, getRenderer: function () { return gameRenderer; }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

@@ -23,6 +23,15 @@ for (const id of photoIds) {
 }
 const photosScript = 'window.TTPhotos = ' + JSON.stringify(photos) + ';';
 
+// 技能得分动画（H.264/AAC，已转码为浏览器通用格式）同样内联，保持单文件可离线运行。
+const skillVideos = {};
+for (const [key, file] of [['wang', 'assets/skills/wang-blast.mp4'], ['jiang', 'assets/skills/general-sword.mp4']]) {
+  const bytes = readFileSync(join(root, file));
+  if (bytes.length < 50000) throw new Error(`${file} 视频过小，疑似转码失败`);
+  skillVideos[key] = 'data:video/mp4;base64,' + bytes.toString('base64');
+}
+const skillVideosScript = 'window.TTSkillVideos = ' + JSON.stringify(skillVideos) + ';';
+
 // 防止内联脚本意外截断
 for (const [name, src] of [['data', data], ['engine', engine], ['renderer', renderer], ['app', app]]) {
   if (/<\/script/i.test(src)) throw new Error(`${name} contains a closing script tag`);
@@ -30,6 +39,7 @@ for (const [name, src] of [['data', data], ['engine', engine], ['renderer', rend
 
 html = html.replace('/*__CSS__*/', () => css);
 html = html.replace('/*__PHOTOS__*/', () => photosScript);
+html = html.replace('/*__SKILLVIDEOS__*/', () => skillVideosScript);
 html = html.replace('/*__DATA__*/', () => data);
 html = html.replace('/*__ENGINE__*/', () => engine);
 html = html.replace('/*__RENDERER__*/', () => renderer);
